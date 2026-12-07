@@ -1083,6 +1083,7 @@ a{text-underline-offset:3px}
     <div class="nav-title">Administrasi</div>
     <button onclick="showPage('pengguna',this)"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Pengguna</button>
     <button onclick="showPage('template',this)"><svg class="i" aria-hidden="true"><use href="#i-layout"/></svg>Template Dokumen</button>
+    <button onclick="showPage('ttd',this)"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>TTD Pimpinan</button>
     <button onclick="showPage('pengaturan',this)"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg>Pengaturan</button>
     <button onclick="showPage('audit',this)"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Audit Log</button>
   </nav>
@@ -1205,6 +1206,8 @@ a{text-underline-offset:3px}
   </details>
 </section>
 
+
+<section id="ttd" class="page"><div class="page-head"><div><h1>TTD Pimpinan</h1><p>Unggah tanda tangan pimpinan sekali. Saat laporan dibuat, nama dan NIP dicocokkan lalu tanda tangan ditempel otomatis.</p></div><div class="head-actions"><button class="btn primary" id="ttdAdd" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Tambah TTD</button></div></div><div id="ttdNotice"></div><div class="ttd-grid" id="ttdGrid"></div></section>
 
 <section id="pengaturan" class="page"><div class="page-head"><div><h1>Pengaturan</h1><p>Konfigurasi aplikasi dan instansi.</p></div></div><div class="card"><div class="form-grid"><div class="field"><label>Nama Instansi</label><input value="Satuan Polisi Pamong Praja"></div><div class="field"><label>Nama Aplikasi</label><input value="SI-MANPOL PP"></div><div class="field"><label>Alamat</label><input value="Kantor Satuan Polisi Pamong Praja"></div><div class="field"><label>Zona Waktu</label><select><option>WIB (UTC+7)</option><option>WITA (UTC+8)</option><option>WIT (UTC+9)</option></select></div></div><div class="form-actions"><button class="btn primary" onclick="toast('Pengaturan disimpan')">Simpan Pengaturan</button></div></div></section>
 
@@ -1626,6 +1629,7 @@ restoreSession();
         <label class="upload" for="ud_file"><svg class="i"><use href="#i-upload"/></svg><b id="ud_file_name">Pilih file ${label} yang sudah jadi</b><small>PDF, Word, Excel, JPG atau PNG &middot; maksimal 10 MB</small></label>
         <input type="file" id="ud_file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" hidden required>
         ${type==='report'?`<label class="upload slim" for="ud_photos" style="margin-top:10px"><svg class="i"><use href="#i-img"/></svg><b id="ud_photos_name">Tambah foto kegiatan (opsional)</b><small>Foto di dalam file Word dikenali otomatis</small></label><input type="file" id="ud_photos" accept="image/*" multiple hidden>`:''}
+        ${type==='report'?`<label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px"><input type="checkbox" id="ud_ttd" checked> Tempel TTD pimpinan otomatis <small style="opacity:.7">(file Word atau PDF yang memuat nama &amp; NIP pimpinan)</small></label>`:''}
         <p class="muted" style="margin:10px 0 0;font-size:12px">Cukup pilih file. Kolom di bawah opsional dan bisa dilengkapi nanti lewat tombol Edit.</p>
         <div class="form-grid" style="margin-top:14px">
           <div class="field"><label>Nomor ${type==='spt'?'SPT':'Laporan'}</label><input id="ud_no" placeholder="Otomatis dari nama file"></div>
@@ -1642,7 +1646,7 @@ restoreSession();
       e.preventDefault();
       const f=fi.files[0];if(!f){toast('Pilih file terlebih dahulu.','danger');return;}
       const btn=document.getElementById('ud_submit');btn.disabled=true;btn.textContent='Mengunggah...';
-      const up=await uploadDoc(type,f);
+      const chk=document.getElementById('ud_ttd');if(window.__ttd)window.__ttd.note='';if(chk&&chk.checked&&window.__ttd){btn.textContent='Menempel TTD...';}const up=await uploadDoc(type,(chk&&chk.checked&&window.__ttd)?await window.__ttd.stampFile(f):f);
       if(!up){btn.disabled=false;btn.textContent='Upload';return;}
       const base=f.name.replace(/\.[^.]+$/,'');
       const obj={};schemas[type].fields.forEach(x=>obj[x[0]]='');
@@ -1654,7 +1658,7 @@ restoreSession();
       const t=TYPES[type];
       const {data,error}=await sbClient.from(t.table).insert(obj).select().single();
       if(error){sbClient.storage.from(DOC_BUCKET).remove([up.file_path]);btn.disabled=false;btn.textContent='Upload';toast('Gagal menyimpan: '+error.message,'danger');return;}
-      db[t.key].unshift(data);renderAllCrud();closeModal('uploadDocModal');toast('Dokumen '+label+' berhasil diunggah.');
+      db[t.key].unshift(data);renderAllCrud();closeModal('uploadDocModal');toast('Dokumen '+label+' berhasil diunggah.'+(type==='report'&&window.__ttd&&window.__ttd.note?' '+window.__ttd.note:''));
       {const pi=document.getElementById('ud_photos');if(window.__afterSave)await window.__afterSave(type,data,f,pi?Array.from(pi.files):[]);}
     };
     openModal('uploadDocModal');
@@ -2119,7 +2123,7 @@ window.openGenerate=function(type,index){
     try{
       var url=await download(t.file_path),resp=await fetch(url);
       if(!resp.ok)throw new Error('Template tidak dapat dibaca ('+resp.status+')');
-      var bd=buildData(type,rec),blob=await fillDocx(await resp.arrayBuffer(),bd.data,bd.lists);
+      var bd=buildData(type,rec),blob=await fillDocx(await resp.arrayBuffer(),bd.data,bd.lists);if(type==='report'&&window.__ttd)blob=await window.__ttd.stampDocx(blob);
       var fname=kind.replace(/ /g,'_')+'_'+safe(rec.no)+'.docx';
       saveBlob(blob,fname);
       if($('gen_save').checked){
@@ -2131,7 +2135,7 @@ window.openGenerate=function(type,index){
         db()[key][index]=r.data;if(old)sbClient.storage.from(BUCKET).remove([old]);
         if(window.__render)window.__render();
       }
-      closeModal('genModal');toast('Dokumen '+label+' berhasil dibuat.');
+      closeModal('genModal');toast('Dokumen '+label+' berhasil dibuat.'+(type==='report'&&window.__ttd&&window.__ttd.note?' '+window.__ttd.note:''));
     }catch(e){btn.disabled=false;btn.textContent='Buat & Unduh (.docx)';toast(e.message||'Gagal membuat dokumen','danger')}
   };
   openModal('genModal');
@@ -2145,7 +2149,7 @@ window.__genDoc=async function(type,rec){
   var kind=KIND[type],list=(typeof templatesCache!=='undefined'?templatesCache:[]).filter(function(t){return t.type===kind&&t.file_path});
   if(!list.length)return null;
   var url=await download(list[0].file_path),resp=await fetch(url);if(!resp.ok)return null;
-  var bd=buildData(type,rec),blob=await fillDocx(await resp.arrayBuffer(),bd.data,bd.lists);
+  var bd=buildData(type,rec),blob=await fillDocx(await resp.arrayBuffer(),bd.data,bd.lists);if(type==='report'&&window.__ttd)blob=await window.__ttd.stampDocx(blob);
   return {blob:blob,name:kind.replace(/ /g,'_')+'_'+safe(rec.no)+'.docx'};
 };
 window.__signedUrl=download;
@@ -2445,7 +2449,7 @@ render();
   var txt=hd.firstElementChild;if(!txt)return;
   hd.classList.add('phero');
   var rest=[].slice.call(hd.children).slice(1),
-      id=sec.id,M={arsip:'archive',dokumentasi:'img',kegiatan:'cal',penugasan:'clip',laporan:'edit',pelanggaran:'warn',tindaklanjut:'repeat',personel:'users',riwayat:'clock',statistik:'chart',kendaraan:'truck',peralatan:'tool',pengguna:'user',profil:'user',template:'layout',pengaturan:'gear',audit:'shield',periodik:'bars',spt:'doc'},ic=M[id]||'doc';
+      id=sec.id,M={arsip:'archive',dokumentasi:'img',kegiatan:'cal',penugasan:'clip',laporan:'edit',pelanggaran:'warn',tindaklanjut:'repeat',personel:'users',riwayat:'clock',statistik:'chart',kendaraan:'truck',peralatan:'tool',pengguna:'user',profil:'user',template:'layout',pengaturan:'gear',audit:'shield',ttd:'edit',periodik:'bars',spt:'doc'},ic=M[id]||'doc';
   var orbs=document.createElement('div');orbs.innerHTML='<i class="h-orb o1"></i><i class="h-orb o2"></i>';
   while(orbs.firstChild)hd.insertBefore(orbs.firstChild,hd.firstChild);
   var ico=document.createElement('div');ico.className='ph-ico';ico.innerHTML='<svg class="i" aria-hidden="true"><use href="#i-'+ic+'"/></svg>';
@@ -3331,7 +3335,8 @@ function toHtml(M){
     });
   });
   var S=M.sig,K=M.mengetahui&&(M.mengetahui.nama||M.mengetahui.jabatan)?M.mengetahui:null;
-  function blk(jab,nama,nip){return '<div>'+esc(jab||'')+'</div><div class="wa-gap"></div><div><u><b>'+esc(nama||'')+'</b></u></div>'+(nip?'<div>NIP. '+esc(nip)+'</div>':'')}
+  function gapSig(nama,nip){var s=window.__ttd&&window.__ttd.find(nama,nip);return s?'<div class="wa-gap wa-hassig"><img src="'+s.image+'" alt="TTD"></div>':'<div class="wa-gap"></div>'}
+  function blk(jab,nama,nip){return '<div>'+esc(jab||'')+'</div>'+gapSig(nama,nip)+'<div><u><b>'+esc(nama||'')+'</b></u></div>'+(nip?'<div>NIP. '+esc(nip)+'</div>':'')}
   h+='<div class="wa-sig">'+(K?'<div>'+blk(S.jabatan||'Yang Melaksanakan Tugas',S.nama,S.nip)+'</div><div><div style="text-align:center">'+esc((S.tempat||'')+', '+dateID(S.tanggal))+'</div>'+'<div>Mengetahui</div>'+blk(K.jabatan,K.nama,K.nip)+'</div>'
      :'<div></div><div><div>'+esc((S.tempat||'')+', '+dateID(S.tanggal))+'</div>'+blk(S.jabatan,S.nama,S.nip)+'</div>')+'</div>';
   if(photoSec)h+='<div class="wa-h" style="margin-top:28px;break-before:page">'+photoSec.no+'. '+esc(photoSec.title)+'</div><div class="wa-ph">'+M.photos.map(function(p){return '<img src="'+p.url+'" alt="">'}).join('')+'</div>';
@@ -3391,17 +3396,21 @@ async function buildDocx(M){
   }
   /* tanda tangan */
   var S=M.sig,K=M.mengetahui&&(M.mengetahui.nama||M.mengetahui.jabatan)?M.mengetahui:null,dateTxt=(S.tempat||'')+', '+dateID(S.tanggal);
-  function lines(arr,jc){return arr.map(function(t,i){return para(run(t.t,{font:TNR,sz:24,b:t.b,u:t.u}),{jc:jc||'left',after:0,before:t.before||0,keep:1})}).join('')}
+  function nmL(P,g){return g?[{img:g.img,cw:g.cw,ch:g.ch},{t:P.nama||'',b:1,u:1}]:[{t:P.nama||'',b:1,u:1,before:1100}]}
+  var sigS=window.__ttd&&window.__ttd.find(S.nama,S.nip),sigK=K&&window.__ttd?window.__ttd.find(K.nama,K.nip):null;
+  async function sigLine(sg){if(!sg)return null;var sz=await imgSize(sg.image),hc=2.0,wc=hc*sz[0]/Math.max(1,sz[1]);if(wc>4.8){wc=4.8;hc=wc*sz[1]/Math.max(1,sz[0])}return {img:addImg(sg.image),cw:wc,ch:hc}}
+  var gS=await sigLine(sigS),gK=await sigLine(sigK);
+  function lines(arr,jc){return arr.map(function(t,i){if(t.img)return para(pic(t.img,t.cw,t.ch,'TTD'),{jc:jc||'left',after:0,keep:1});return para(run(t.t,{font:TNR,sz:24,b:t.b,u:t.u}),{jc:jc||'left',after:0,before:t.before||0,keep:1})}).join('')}
   var half=Math.floor(W/2);
   body+=para('',{after:240,keep:1});
   if(K){
     body+=tbl([half,half],[
       row([cell(half,para('',{after:0})),cell(half,lines([{t:dateTxt}]))]),
       row([cell(half,lines([{t:S.jabatan||'Yang Melaksanakan Tugas'}])),cell(half,lines([{t:'Mengetahui'},{t:K.jabatan||''}]))]),
-      row([cell(half,lines([{t:S.nama||'',b:1,u:1,before:1100},{t:S.nip?'NIP. '+S.nip:''}])),cell(half,lines([{t:K.nama||'',b:1,u:1,before:1100},{t:K.nip?'NIP. '+K.nip:''}]))])
+      row([cell(half,lines([...nmL(S,gS),{t:S.nip?'NIP. '+S.nip:''}])),cell(half,lines([...nmL(K,gK),{t:K.nip?'NIP. '+K.nip:''}]))])
     ]);
   }else{
-    body+=tbl([half,half],[row([cell(half,para('',{after:0})),cell(half,lines([{t:dateTxt},{t:S.jabatan||''},{t:S.nama||'',b:1,u:1,before:1100},{t:S.nip?'NIP. '+S.nip:''}]))])]);
+    body+=tbl([half,half],[row([cell(half,para('',{after:0})),cell(half,lines([{t:dateTxt},{t:S.jabatan||''},...nmL(S,gS),{t:S.nip?'NIP. '+S.nip:''}]))])]);
   }
   if(photoS){
     body+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>'+para(run(photoS.no+'. '+photoS.title,{font:TNR,b:1,sz:24}),{keep:1,after:120});
@@ -3452,6 +3461,7 @@ function step1(){
       ST.people=(ST.M.meta.petugas||[]).map(function(r){var p=matchPerson(r);return {raw:r,name:p?p.name:plainName(r),ok:!!p}});
       var a=bestActivity(ST.M);ST.act=a||ST.M.activity;ST.actLinked=!!a;
       var n=(db().reports||[]).length+1;ST.no='LAP/'+('00'+n).slice(-3)+'/'+(ROMAN[+(ST.M.meta.date||'2026-01-01').slice(5,7)-1])+'/'+(ST.M.meta.date||'').slice(0,4);
+      try{await window.__ttd.load()}catch(e){}
       step2();
     }catch(e){toastW('Gagal membaca laporan: '+e.message,'danger');this.disabled=false;this.textContent='Baca laporan'}
   };
@@ -3475,7 +3485,7 @@ function step2(){
    '<div class="field"><label>Petugas <small>(dipakai agar kegiatan ini muncul di SKP masing-masing)</small></label><div id="wa_ppl" class="wa-chips"></div><input id="wa_addp" list="wa_pl" placeholder="Tambah petugas dari Data Personel"><datalist id="wa_pl">'+(db().personnel||[]).map(function(p){return '<option value="'+esc(p.name)+'">'}).join('')+'</datalist></div>'+
    '<div class="field"><label>Penandatangan</label><input id="wa_sj" placeholder="Jabatan" value="'+esc(M.sig.jabatan)+'"><div class="wa-row"><input id="wa_sn" placeholder="Nama" value="'+esc(M.sig.nama)+'"><input id="wa_sp" placeholder="NIP" value="'+esc(M.sig.nip)+'"></div><div class="wa-row"><input id="wa_st" placeholder="Tempat" value="'+esc(M.sig.tempat)+'"><input id="wa_sd" type="date" value="'+esc(M.sig.tanggal)+'"></div></div>'+
    '<details class="field"'+(K.nama?' open':'')+'><summary>Mengetahui (opsional)</summary><input id="wa_kj" placeholder="Jabatan" value="'+esc(K.jabatan)+'"><div class="wa-row"><input id="wa_kn" placeholder="Nama" value="'+esc(K.nama)+'"><input id="wa_kp" placeholder="NIP" value="'+esc(K.nip)+'"></div></details>'+
-   '<p class="wa-hint">'+M.sections.length+' bagian dikenali'+(ST.photos.length?' · '+ST.photos.length+' foto':'')+'. <button type="button" class="wa-link" id="wa_back">Ubah teks laporan</button></p>'+
+   '<div id="wa_ttd" class="wa-hint"></div>'+'<p class="wa-hint">'+M.sections.length+' bagian dikenali'+(ST.photos.length?' · '+ST.photos.length+' foto':'')+'. <button type="button" class="wa-link" id="wa_back">Ubah teks laporan</button></p>'+
   '</div><div class="wa-prev"><div class="wa-paper" id="wa_paper"></div></div></div>'+
   '<div class="form-actions"><button class="btn" type="button" id="wa_dl">Unduh .docx</button><button class="btn" type="button" id="wa_pdf">Cetak / PDF</button><button class="btn primary" type="button" id="wa_save">Simpan ke Laporan Kegiatan</button></div>');
   drawChips();refresh();
@@ -3498,7 +3508,11 @@ function collect(){
   M.mengetahui={jabatan:g('wa_kj'),nama:g('wa_kn'),nip:g('wa_kp')};
   return M;
 }
-function refresh(){collect();var p=$('wa_paper');if(p)p.innerHTML=toHtml(ST.M)}
+function ttdNote(){var e=$('wa_ttd'),Z=window.__ttd;if(!e||!Z)return;var M=ST.M,out=[];
+  if(!Z.list().length){e.innerHTML='Belum ada TTD pimpinan. Tambahkan di menu <b>TTD Pimpinan</b> agar tertempel otomatis.';return}
+  function one(P,lb){if(!P||!P.nama)return;var s=Z.find(P.nama,P.nip);out.push(s?'<span style="color:#2e9e5b">✓ TTD '+esc(plainName(P.nama))+' ditempel otomatis ('+lb+').</span>':'<span style="opacity:.8">TTD '+esc(plainName(P.nama))+' belum diunggah di menu TTD Pimpinan ('+lb+').</span>')}
+  one(M.sig,'penandatangan');one(M.mengetahui,'mengetahui');e.innerHTML=out.join('<br>')}
+function refresh(){collect();var p=$('wa_paper');if(p)p.innerHTML=toHtml(ST.M);ttdNote()}
 function fname(){return 'Laporan_'+String(ST.act||'kegiatan').replace(/[^A-Za-z0-9]+/g,'_').slice(0,50)+'_'+(ST.M.meta.date||'')+'.docx'}
 function download(blob,name){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
 function printPdf(){
@@ -4125,6 +4139,427 @@ bind();
 </script>
 <script>
 document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('.act-cell');if(c)c.classList.toggle('open')});
+</script>
+<style id="ttdCss">
+#ttd .ttd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin-top:4px}
+.ttd-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;display:flex;flex-direction:column;gap:12px}
+.ttd-img{height:130px;border-radius:10px;border:1px dashed var(--border-2);display:flex;align-items:center;justify-content:center;padding:8px;
+ background:#fff}
+.ttd-img img{max-width:100%;max-height:100%;object-fit:contain}
+.ttd-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ttd-info b{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.ttd-info span{font-size:12.5px;opacity:.78;overflow-wrap:anywhere}
+.ttd-act{display:flex;gap:8px;margin-top:auto}
+.ttd-empty{grid-column:1/-1;text-align:center;padding:38px 18px;border:1px dashed var(--border-2);border-radius:var(--radius);opacity:.85}
+.ttd-empty b{display:block;font-size:15px;margin-bottom:6px}
+.ttd-note{margin:0 0 14px;padding:11px 14px;border-radius:10px;border:1px solid var(--border-2);font-size:12.5px;line-height:1.55}
+.ttd-note.warn{border-color:#e2b34a;background:rgba(226,179,74,.12)}
+.ttd-note code{font-size:12px}
+#ttdModal .ttd-prev{height:150px;border-radius:10px;border:1px dashed var(--border-2);display:flex;align-items:center;justify-content:center;padding:8px;margin-top:10px;
+ background:#fff;color:#667}
+#ttdModal .ttd-prev img{max-width:100%;max-height:100%;object-fit:contain}
+#ttdModal .chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px}
+.wa-paper .wa-gap.wa-hassig{display:flex;align-items:flex-end;justify-content:flex-start}
+.wa-paper .wa-gap.wa-hassig img{height:70px;max-width:190px;object-fit:contain;margin:0 0 -4px 6px}
+</style>
+<script>
+/* ===== TTD Pimpinan: unggah, pencocokan nama/NIP, dan penempelan otomatis ===== */
+(function(){
+'use strict';
+var TABLE='signatures',LS='ttd_pimpinan_v1',cache=[],mode='remote',loaded=false,loading=null,busy=false;
+var W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+    WP='http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',A='http://schemas.openxmlformats.org/drawingml/2006/main',PIC='http://schemas.openxmlformats.org/drawingml/2006/picture';
+var GELAR=['sh','spd','ssos','mh','se','skm','am','amd','drs','dra','dr','ir','mm','msi','sip','st','skom','sag','spt','mpd','mt','ak','kom','sstp','mpa','map','s','h','hj','haji','mtp','map','mpd','spdi','shi','sos','ap','apt','ners','kep'];
+function $(i){return document.getElementById(i)}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]})}
+function T(m,t){if(typeof toast==='function')toast(m,t)}
+function sb(){return typeof sbClient!=='undefined'?sbClient:null}
+
+/* ---------- normalisasi nama & NIP ---------- */
+function clean(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function core(n){return clean(String(n||'').replace(/\([^)]*\)/g,' ').split(',')[0]).split(' ').filter(function(t){return t&&GELAR.indexOf(t)<0})}
+function digits(s){return String(s||'').replace(/\D/g,'')}
+function fmtNip(s){var d=digits(s);return d.length===18?d.slice(0,8)+' '+d.slice(8,14)+' '+d.slice(14,15)+' '+d.slice(15):String(s||'').trim()}
+function sameName(a,b){
+  var x=core(a),y=core(b);if(!x.length||!y.length)return false;
+  var inter=x.filter(function(t){return y.indexOf(t)>=0}).length;
+  return inter>=Math.min(2,x.length,y.length)&&inter/Math.max(x.length,y.length)>=.8;
+}
+function lineHasName(text,name){          /* semua kata nama ada di teks (urutan bebas) */
+  var tt=core(text),nt=core(name);if(!nt.length)return false;
+  var c=clean(text).split(' ');
+  return nt.every(function(t){return c.indexOf(t)>=0})&&tt.length<=nt.length+2;
+}
+function find(nama,nip){
+  var d=digits(nip),e;
+  if(d.length>=15){e=cache.find(function(s){return digits(s.nip)===d});if(e)return e}
+  if(nama){
+    var arr=cache.filter(function(s){return sameName(s.name,nama)});
+    for(var i=0;i<arr.length;i++){
+      var sd=digits(arr[i].nip);
+      if(d.length>=15&&sd.length>=15&&sd!==d)continue;       /* NIP berbeda: orang lain */
+      return arr[i];
+    }
+  }
+  return null;
+}
+
+/* ---------- penyimpanan ---------- */
+function readLocal(){try{return JSON.parse(localStorage.getItem(LS)||'[]')||[]}catch(e){return []}}
+function writeLocal(a){try{localStorage.setItem(LS,JSON.stringify(a));return true}catch(e){return false}}
+async function load(force){
+  if(loaded&&!force)return cache;
+  if(loading)return loading;
+  loading=(async function(){
+    var ok=false,c=sb();
+    if(c){
+      try{
+        var r=await c.from(TABLE).select('*').order('created_at',{ascending:true});
+        if(!r.error){cache=r.data||[];mode='remote';ok=true}
+        else console.warn('Tabel "signatures" belum ada (jalankan supabase_ttd_pimpinan.sql):',r.error.message)
+      }catch(e){}
+    }
+    if(!ok){mode='local';cache=readLocal()}
+    loaded=true;loading=null;return cache;
+  })();
+  return loading;
+}
+async function saveEntry(obj,id){
+  if(mode==='remote'){
+    var c=sb(),q=id?c.from(TABLE).update(Object.assign({updated_at:new Date().toISOString()},obj)).eq('id',id):c.from(TABLE).insert(obj);
+    var r=await q.select().single();
+    if(r.error)throw new Error(r.error.message);
+    cache=id?cache.map(function(s){return s.id===id?r.data:s}):cache.concat([r.data]);
+  }else{
+    var rec=Object.assign({id:id||('l'+Date.now()),created_at:new Date().toISOString()},obj);
+    var next=id?cache.map(function(s){return s.id===id?Object.assign({},s,obj):s}):cache.concat([rec]);
+    if(!writeLocal(next))throw new Error('Penyimpanan browser penuh.');
+    cache=next;
+  }
+}
+async function removeEntry(id){
+  if(mode==='remote'){var r=await sb().from(TABLE).delete().eq('id',id);if(r.error)throw new Error(r.error.message)}
+  else writeLocal(cache.filter(function(s){return s.id!==id}));
+  cache=cache.filter(function(s){return s.id!==id});
+}
+
+/* ---------- pengolah gambar tanda tangan ---------- */
+function loadImg(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){res(i)};i.onerror=function(){rej(new Error('File gambar tidak dapat dibaca.'))};i.src=u})}
+async function processImage(file,removeBg){
+  var img=await loadImg(file),w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,800/Math.max(w,h));
+  var cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));
+  var cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,cv.width,cv.height);
+  var id=cx.getImageData(0,0,cv.width,cv.height),d=id.data,hasAlpha=false,i;
+  for(i=3;i<d.length;i+=4){if(d[i]<250){hasAlpha=true;break}}
+  if(removeBg){
+    for(i=0;i<d.length;i+=4){
+      var dist=255-Math.min(d[i],d[i+1],d[i+2]),a=dist<=22?0:dist>=95?255:Math.round((dist-22)/73*255);
+      d[i+3]=Math.min(d[i+3],a);
+    }
+    cx.putImageData(id,0,0);
+  }
+  if(removeBg||hasAlpha){                    /* potong ruang kosong di tepi */
+    var x0=cv.width,y0=cv.height,x1=-1,y1=-1,x,y;
+    for(y=0;y<cv.height;y++)for(x=0;x<cv.width;x++){if(d[(y*cv.width+x)*4+3]>12){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+    if(x1>=x0&&y1>=y0){
+      var pad=4;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(cv.width-1,x1+pad);y1=Math.min(cv.height-1,y1+pad);
+      var out=document.createElement('canvas');out.width=x1-x0+1;out.height=y1-y0+1;
+      out.getContext('2d').drawImage(cv,x0,y0,out.width,out.height,0,0,out.width,out.height);cv=out;
+    }
+  }
+  return {url:cv.toDataURL('image/png'),hasAlpha:hasAlpha};
+}
+function dataToU8(u){var b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function pngSize(u){try{var b=atob(String(u).split(',')[1].slice(0,48)),g=function(i){return b.charCodeAt(i)};return [((g(16)<<24)|(g(17)<<16)|(g(18)<<8)|g(19))>>>0,((g(20)<<24)|(g(21)<<16)|(g(22)<<8)|g(23))>>>0]}catch(e){return [3,1]}}
+
+/* ---------- halaman TTD Pimpinan ---------- */
+function canManage(){var r=window.__myRole;return !r||r==='Admin'||r==='Operator/Admin Bidang'}
+async function render(reload){
+  var g=$('ttdGrid');if(!g)return;
+  if(reload||!loaded)await load(reload);
+  var nt=$('ttdNotice'),add=$('ttdAdd');
+  if(add)add.style.display=canManage()?'':'none';
+  nt.innerHTML=mode==='local'?'<div class="ttd-note warn"><b>Mode lokal.</b> Tabel penyimpanan belum dibuat di Supabase, sehingga TTD hanya tersimpan di browser ini. Jalankan file <code>supabase_ttd_pimpinan.sql</code> di SQL Editor Supabase agar TTD tersimpan di server dan tersedia di semua perangkat.</div>':'';
+  if(!cache.length){
+    g.innerHTML='<div class="ttd-empty"><b>Belum ada TTD pimpinan</b>Tambahkan tanda tangan pimpinan sekali, lalu laporan yang memuat nama dan NIP yang sama akan ditandatangani otomatis.</div>';return;
+  }
+  g.innerHTML=cache.map(function(s){
+    return '<div class="ttd-card"><div class="ttd-img"><img src="'+esc(s.image)+'" alt="TTD '+esc(s.name)+'"></div>'+
+      '<div class="ttd-info"><b>'+esc(s.name)+'</b><span>'+(s.nip?'NIP. '+esc(fmtNip(s.nip)):'NIP belum diisi')+'</span><span>'+esc(s.jabatan||'')+'</span></div>'+
+      (canManage()?'<div class="ttd-act"><button class="btn" type="button" data-e="'+esc(s.id)+'">Ubah</button><button class="btn danger" type="button" data-d="'+esc(s.id)+'">Hapus</button></div>':'')+'</div>';
+  }).join('');
+  g.querySelectorAll('[data-e]').forEach(function(b){b.onclick=function(){openForm(b.getAttribute('data-e'))}});
+  g.querySelectorAll('[data-d]').forEach(function(b){b.onclick=async function(){
+    var s=cache.find(function(x){return x.id===b.getAttribute('data-d')});if(!s)return;
+    if(!confirm('Hapus TTD '+s.name+'?'))return;
+    try{await removeEntry(s.id);T('TTD dihapus.');render()}catch(e){T('Gagal menghapus: '+e.message,'danger')}
+  }});
+}
+function openForm(id){
+  if(!canManage()){T('Hanya Admin atau Operator yang dapat mengelola TTD.','danger');return}
+  var cur=id?cache.find(function(s){return s.id===id}):null,st={image:cur?cur.image:'',raw:null};
+  var m=$('ttdModal');
+  if(!m){m=document.createElement('div');m.id='ttdModal';m.className='modal';document.body.appendChild(m);m.addEventListener('mousedown',function(e){if(e.target===m&&!busy)closeModal('ttdModal')})}
+  var people=(window.__db&&window.__db.personnel)||[];
+  m.innerHTML='<div class="modal-box" style="width:min(560px,100%)"><div class="modal-head"><h2>'+(cur?'Ubah':'Tambah')+' TTD Pimpinan</h2><button class="close" type="button" onclick="closeModal(\'ttdModal\')">×</button></div>'+
+   '<div class="form-grid" style="margin-top:6px">'+
+   '<div class="field full"><label>Nama lengkap <small>(sama seperti yang tertulis di laporan)</small></label><input id="tt_name" list="tt_pl" value="'+esc(cur?cur.name:'')+'" placeholder="mis. Kasim Kopong Goram"><datalist id="tt_pl">'+people.map(function(p){return '<option value="'+esc(p.name)+'">'}).join('')+'</datalist></div>'+
+   '<div class="field"><label>NIP</label><input id="tt_nip" inputmode="numeric" value="'+esc(cur?fmtNip(cur.nip):'')+'" placeholder="18 digit"></div>'+
+   '<div class="field"><label>Jabatan</label><input id="tt_jab" value="'+esc(cur?cur.jabatan:'')+'" placeholder="mis. Kepala Bidang Penegakan Perda"></div></div>'+
+   '<label class="upload slim" for="tt_file" style="margin-top:12px"><b id="tt_fn">'+(cur?'Ganti gambar TTD (opsional)':'Pilih gambar tanda tangan')+'</b><small>JPG atau PNG. Foto tanda tangan di kertas putih pun bisa.</small></label><input type="file" id="tt_file" accept="image/png,image/jpeg,image/webp" hidden>'+
+   '<label class="chk"><input type="checkbox" id="tt_bg" checked> Hapus latar putih otomatis</label>'+
+   '<div class="ttd-prev" id="tt_prev">'+(st.image?'<img src="'+esc(st.image)+'" alt="">':'Pratinjau tanda tangan')+'</div>'+
+   '<p class="wa-hint" style="margin:10px 0 0;font-size:12px;opacity:.8">Pencocokan memakai NIP lebih dulu, lalu nama. Gelar (S.Pd, S.H., dst.) diabaikan.</p>'+
+   '<div class="form-actions"><button class="btn" type="button" onclick="closeModal(\'ttdModal\')">Batal</button><button class="btn primary" type="button" id="tt_save">Simpan</button></div></div>';
+  var prev=$('tt_prev');
+  async function redo(){
+    if(!st.raw)return;
+    try{var r=await processImage(st.raw,$('tt_bg').checked);st.image=r.url;prev.innerHTML='<img src="'+r.url+'" alt="">'}
+    catch(e){T(e.message,'danger')}
+  }
+  $('tt_file').onchange=async function(){
+    var f=this.files[0];if(!f)return;
+    if(!/^image\//.test(f.type)){T('Pilih file gambar (JPG atau PNG).','danger');return}
+    if(f.size>8*1024*1024){T('Ukuran gambar maksimal 8 MB.','danger');return}
+    st.raw=f;$('tt_fn').textContent=f.name;
+    try{var probe=await processImage(f,false);$('tt_bg').checked=!probe.hasAlpha}catch(e){}
+    await redo();
+  };
+  $('tt_bg').onchange=redo;
+  $('tt_name').onchange=function(){
+    var p=people.find(function(x){return x.name===this.value});if(!p)return;
+    if(!$('tt_nip').value&&p.nip)$('tt_nip').value=fmtNip(p.nip);
+    if(!$('tt_jab').value&&p.position)$('tt_jab').value=p.position;
+  };
+  $('tt_nip').onblur=function(){this.value=fmtNip(this.value)};
+  $('tt_save').onclick=async function(){
+    if(busy)return;
+    var name=$('tt_name').value.trim(),nip=digits($('tt_nip').value),jab=$('tt_jab').value.trim();
+    if(!name){T('Isi nama pimpinan.','danger');return}
+    if(!st.image){T('Pilih gambar tanda tangan.','danger');return}
+    if(nip&&nip.length!==18&&!confirm('NIP berisi '+nip.length+' digit (biasanya 18). Tetap simpan?'))return;
+    if(nip){var dup=cache.find(function(s){return s.id!==id&&digits(s.nip)===nip});if(dup){T('NIP ini sudah punya TTD ('+dup.name+'). Gunakan tombol Ubah.','danger');return}}
+    busy=true;this.disabled=true;this.textContent='Menyimpan…';
+    try{
+      await saveEntry({name:name,nip:nip,jabatan:jab,image:st.image},id||null);
+      closeModal('ttdModal');T('TTD pimpinan tersimpan.');render();
+    }catch(e){T('Gagal menyimpan: '+e.message,'danger');this.disabled=false;this.textContent='Simpan'}
+    busy=false;
+  };
+  openModal('ttdModal');
+}
+
+/* ---------- penempel ke dokumen Word (.docx) ---------- */
+function ptext(p){
+  var out='',n=p.getElementsByTagNameNS(W,'*'),i;
+  for(i=0;i<n.length;i++){var e=n[i];if(e.localName==='t')out+=e.textContent;else if(e.localName==='tab')out+=' '}
+  return out;
+}
+function isBlank(p){
+  if(p.localName!=='p'||p.namespaceURI!==W)return false;
+  if(ptext(p).trim())return false;
+  if(p.getElementsByTagNameNS(W,'drawing').length||p.getElementsByTagNameNS(W,'pict').length||p.getElementsByTagNameNS(W,'sectPr').length)return false;
+  var br=p.getElementsByTagNameNS(W,'br');for(var i=0;i<br.length;i++){if(br[i].getAttributeNS(W,'type')==='page')return false}
+  return true;
+}
+function prevEl(n){n=n.previousSibling;while(n&&n.nodeType!==1)n=n.previousSibling;return n}
+function hasSigAbove(p){
+  var q=prevEl(p),k=0;
+  while(q&&k<2){if(q.localName==='p'&&q.getElementsByTagNameNS(WP,'docPr').length){var d=q.getElementsByTagNameNS(WP,'docPr')[0];if(/^TTD/.test(d.getAttribute('name')||''))return true}q=prevEl(q);k++}
+  return false;
+}
+function sigParagraph(doc,namePara,rid,n,wEmu,hEmu){
+  var ind=null,jc=null,pPr=null,i,kids=namePara.childNodes;
+  for(i=0;i<kids.length;i++){if(kids[i].localName==='pPr'&&kids[i].namespaceURI===W)pPr=kids[i]}
+  if(pPr){
+    for(i=0;i<pPr.childNodes.length;i++){var c=pPr.childNodes[i];if(c.nodeType!==1)continue;if(c.localName==='ind')ind=c;if(c.localName==='jc')jc=c}
+  }
+  var ser=new XMLSerializer();
+  var xml='<w:p xmlns:w="'+W+'" xmlns:r="'+R+'" xmlns:wp="'+WP+'" xmlns:a="'+A+'" xmlns:pic="'+PIC+'"><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'+
+   (ind?ser.serializeToString(ind):'')+(jc?ser.serializeToString(jc):'')+'</w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+wEmu+'" cy="'+hEmu+'"/><wp:docPr id="'+(9100+n)+'" name="TTD '+n+'"/>'+
+   '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="'+PIC+'"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="ttd'+n+'.png"/><pic:cNvPicPr/></pic:nvPicPr>'+
+   '<pic:blipFill><a:blip r:embed="'+rid+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+wEmu+'" cy="'+hEmu+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+  var node=new DOMParser().parseFromString(xml,'application/xml').documentElement;
+  return doc.importNode(node,true);
+}
+function trimSpacingBefore(p,remove){
+  var pPr=null,i;for(i=0;i<p.childNodes.length;i++){if(p.childNodes[i].localName==='pPr')pPr=p.childNodes[i]}
+  if(!pPr)return;
+  var sp=pPr.getElementsByTagNameNS(W,'spacing')[0];if(!sp)return;
+  var b=parseInt(sp.getAttributeNS(W,'before')||'0',10)||0;
+  if(b>0)sp.setAttributeNS(W,'w:before',String(Math.max(0,b-remove)));
+}
+/* cari paragraf nama yang diikuti baris NIP */
+function findNameParas(paras,entry){
+  var d=digits(entry.nip),hits=[],seen={},i,j;
+  function add(k){if(!seen[k]){seen[k]=1;hits.push(k)}}
+  function nipNear(k){for(var q=k+1;q<=k+4&&q<paras.length;q++){var t=paras[q].text;if(/\bnip\b/i.test(t)||(d.length>=15&&digits(t).indexOf(d)>=0))return true}return false}
+  for(i=0;i<paras.length;i++){
+    var t=paras[i].text;if(!t.trim()||t.length>(entry.name||'').length+40)continue;
+    if(entry.name&&lineHasName(t,entry.name)&&nipNear(i)){
+      if(d.length>=15){var ok=false;for(j=i+1;j<=i+4&&j<paras.length;j++){var dd=digits(paras[j].text);if(dd.length>=15){ok=dd.indexOf(d)>=0;break}}
+        var anyNip=false;for(j=i+1;j<=i+4&&j<paras.length;j++){if(digits(paras[j].text).length>=15)anyNip=true}
+        if(anyNip&&!ok)continue}
+      add(i);
+    }
+  }
+  if(d.length>=15){
+    for(i=0;i<paras.length;i++){
+      if(digits(paras[i].text).indexOf(d)<0||paras[i].text.length>80)continue;
+      for(j=i-1;j>=0&&j>=i-3;j--){var tt=paras[j].text.trim();if(tt){if(tt.length<=80&&!/\bnip\b/i.test(tt)&&digits(tt).length<8)add(j);break}}
+    }
+  }
+  return hits.sort(function(a,b){return a-b});
+}
+async function stampDocx(blob){
+  window.__ttd.note='';
+  try{
+    await load();if(!cache.length||!window.JSZip)return blob;
+    var zip=await window.JSZip.loadAsync(await blob.arrayBuffer()),f=zip.file('word/document.xml');if(!f)return blob;
+    var doc=new DOMParser().parseFromString(await f.async('string'),'application/xml');
+    if(doc.getElementsByTagName('parsererror').length)return blob;
+    var all=Array.prototype.slice.call(doc.getElementsByTagNameNS(W,'p')).map(function(p){return {el:p,text:ptext(p)}});
+    var rels=zip.file('word/_rels/document.xml.rels'),relXml=rels?await rels.async('string'):null,ct=zip.file('[Content_Types].xml');
+    if(!relXml||!ct)return blob;
+    var n=0,names=[],addRels='';
+    for(var ci=0;ci<cache.length;ci++){
+      var s=cache[ci],hits=findNameParas(all,s);
+      for(var hi=0;hi<hits.length;hi++){
+        var np=all[hits[hi]].el;if(hasSigAbove(np)||!np.parentNode)continue;
+        n++;
+        var sz=pngSize(s.image),hEmu=648000,wEmu=Math.round(hEmu*sz[0]/Math.max(1,sz[1]));
+        if(wEmu>1800000){wEmu=1800000;hEmu=Math.round(wEmu*sz[1]/Math.max(1,sz[0]))}
+        var rid='rIdTtd'+n;
+        zip.file('word/media/ttd_'+n+'.png',dataToU8(s.image));
+        addRels+='<Relationship Id="'+rid+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/ttd_'+n+'.png"/>';
+        var para=sigParagraph(doc,np,rid,n,wEmu,hEmu);
+        var up=prevEl(np),removed=0;
+        while(up&&removed<3&&isBlank(up)){var nx=prevEl(up);up.parentNode.removeChild(up);up=nx;removed++}
+        if(removed===0)trimSpacingBefore(np,1000);
+        np.parentNode.insertBefore(para,np);
+        if(names.indexOf(s.name)<0)names.push(s.name);
+      }
+    }
+    if(!n){window.__ttd.note='Nama/NIP di dokumen belum cocok dengan menu TTD Pimpinan.';return blob}
+    var out=new XMLSerializer().serializeToString(doc);
+    if(out.indexOf('<?xml')!==0)out='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+out;
+    zip.file('word/document.xml',out);
+    zip.file('word/_rels/document.xml.rels',relXml.replace('</Relationships>',addRels+'</Relationships>'));
+    var cts=await ct.async('string');
+    if(!/Extension="png"/i.test(cts))zip.file('[Content_Types].xml',cts.replace(/(<Types[^>]*>)/,'$1<Default Extension="png" ContentType="image/png"/>'));
+    window.__ttd.note='TTD '+names.join(', ')+' ditempel otomatis.';
+    return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
+  }catch(e){console.warn('TTD otomatis gagal:',e);window.__ttd.note='TTD otomatis gagal; dokumen disimpan apa adanya.';return blob}
+}
+
+/* ---------- penempel ke PDF ---------- */
+function loadScript(src,test){
+  if(test())return Promise.resolve();
+  return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=function(){res()};s.onerror=function(){rej(new Error('Pustaka tidak termuat'))};document.head.appendChild(s)});
+}
+async function getPdfJs(){
+  if(!window.pdfjsLib){
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',function(){return !!window.pdfjsLib});
+    try{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}catch(e){}
+  }
+  return window.pdfjsLib;
+}
+async function getPdfLib(){
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',function(){return !!window.PDFLib});
+  return window.PDFLib;
+}
+function groupLines(items){
+  var its=items.filter(function(i){return i.str&&i.str.trim()}).map(function(i){return {s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0,h:i.height||Math.abs(i.transform[3])||10}});
+  its.sort(function(a,b){return b.y-a.y||a.x-b.x});
+  var lines=[];
+  its.forEach(function(it){
+    var L=lines.find(function(l){return Math.abs(l.y-it.y)<=2.5});
+    if(!L){L={y:it.y,items:[]};lines.push(L)}L.items.push(it);
+  });
+  lines.forEach(function(L){
+    L.items.sort(function(a,b){return a.x-b.x});
+    var t='',px=null;L.items.forEach(function(it){if(px!==null&&it.x-px>1.5)t+=' ';t+=it.s;px=it.x+it.w});
+    L.text=t;L.x0=L.items[0].x;var last=L.items[L.items.length-1];L.x1=last.x+last.w;
+  });
+  lines.sort(function(a,b){return b.y-a.y});
+  return lines;
+}
+function findPdfPlacements(lines,entry){
+  var d=digits(entry.nip),res=[],used={},i,j;
+  function add(k){if(!used[k]){used[k]=1;res.push(k)}}
+  for(i=0;i<lines.length;i++){
+    var L=lines[i];if(!L.text.trim()||L.text.length>(entry.name||'').length+40)continue;
+    if(entry.name&&lineHasName(L.text,entry.name)){
+      var near=false,mismatch=false;
+      for(j=i+1;j<=i+3&&j<lines.length;j++){
+        var tx=lines[j].text,dd=digits(tx);
+        if(dd.length>=15){if(d.length>=15&&dd.indexOf(d)<0)mismatch=true;near=true;break}
+        if(/\bnip\b/i.test(tx)){near=true;break}
+      }
+      if(near&&!mismatch)add(i);
+    }
+  }
+  if(d.length>=15){
+    for(i=0;i<lines.length;i++){
+      if(digits(lines[i].text).indexOf(d)<0||lines[i].text.length>80)continue;
+      for(j=i-1;j>=0&&j>=i-3;j--){var tt=lines[j].text.trim();if(tt){if(tt.length<=80&&!/\bnip\b/i.test(tt)&&digits(tt).length<8)add(j);break}}
+    }
+  }
+  return res.sort(function(a,b){return a-b});
+}
+async function stampPdf(file){
+  window.__ttd.note='';
+  try{
+    await load();if(!cache.length)return file;
+    var buf=new Uint8Array(await file.arrayBuffer()),pdfjs=await getPdfJs(),pdf=await pdfjs.getDocument({data:buf.slice()}).promise;
+    var plan=[],names=[];
+    for(var p=1;p<=pdf.numPages;p++){
+      var page=await pdf.getPage(p);if(page.rotate)continue;
+      var lines=groupLines((await page.getTextContent()).items);
+      cache.forEach(function(s){
+        findPdfPlacements(lines,s).forEach(function(k){
+          var L=lines[k],above=lines[k-1],room=above?(above.y-L.y-13):60,h=Math.max(34,Math.min(60,room+6));
+          var sz=pngSize(s.image),w=h*sz[0]/Math.max(1,sz[1]);if(w>150){w=150;h=w*sz[1]/Math.max(1,sz[0])}
+          plan.push({page:p-1,s:s,x:(L.x0+L.x1)/2-w/2,y:L.y-2,w:w,h:h});
+          if(names.indexOf(s.name)<0)names.push(s.name);
+        });
+      });
+    }
+    if(!plan.length){window.__ttd.note='Nama/NIP di PDF belum cocok dengan menu TTD Pimpinan.';return file}
+    var PL=await getPdfLib(),pd=await PL.PDFDocument.load(buf),pages=pd.getPages(),emb={};
+    for(var i=0;i<plan.length;i++){
+      var it=plan[i],img=emb[it.s.id];
+      if(!img){img=emb[it.s.id]=await pd.embedPng(dataToU8(it.s.image))}
+      pages[it.page].drawImage(img,{x:it.x,y:it.y,width:it.w,height:it.h});
+    }
+    var out=await pd.save();
+    window.__ttd.note='TTD '+names.join(', ')+' ditempel otomatis.';
+    return new File([out],file.name,{type:'application/pdf'});
+  }catch(e){console.warn('TTD otomatis (PDF) gagal:',e);window.__ttd.note='TTD otomatis pada PDF gagal; file diunggah apa adanya.';return file}
+}
+async function stampFile(file){
+  window.__ttd.note='';
+  var n=file.name||'';
+  if(/\.docx$/i.test(n)){var b=await stampDocx(file);return b===file?file:new File([b],n,{type:file.type||'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
+  if(/\.pdf$/i.test(n))return stampPdf(file);
+  window.__ttd.note='TTD otomatis hanya untuk file Word (.docx) dan PDF.';return file;
+}
+
+window.__ttd={load:load,find:find,stampDocx:stampDocx,stampFile:stampFile,note:'',pngSize:pngSize,dataToU8:dataToU8,list:function(){return cache},_process:processImage,_save:saveEntry,_mode:function(){return mode}};
+
+/* ---------- pengait halaman & menu ---------- */
+function bind(){
+  var a=$('ttdAdd');if(a)a.onclick=function(){openForm()};
+}
+function gateNav(){
+  var b=document.querySelector('.nav button[onclick*="\'ttd\'"]');
+  if(b&&window.__myRole&&!canManage())b.style.display='none';
+}
+var _sp=window.showPage;
+if(typeof _sp==='function')window.showPage=function(id){var r=_sp.apply(this,arguments);if(id==='ttd'){bind();render(true)}return r};
+bind();
+var tries=0,iv=setInterval(function(){gateNav();if(window.__myRole||++tries>40)clearInterval(iv)},1500);
+})();
 </script>
 </body>
 </html>
