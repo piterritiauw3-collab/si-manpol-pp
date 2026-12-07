@@ -3745,6 +3745,14 @@ function validate(v){
  return {E:E,W:W};
 }
 
+/* ---------- Data Personel ikut diperbarui (sinkronisasi dilakukan trigger database) ---------- */
+async function refreshPersonnel(){
+ try{
+  var r=await sbClient.from('personnel').select('*').order('created_at',{ascending:false});
+  if(!r.error&&Array.isArray(r.data)&&window.__db){window.__db.personnel=r.data;if(typeof window.__render==='function')window.__render()}
+ }catch(e){console.warn('Profil: gagal menyegarkan Data Personel',e)}
+}
+
 /* ---------- ambil data ---------- */
 async function load(){
  try{
@@ -3857,7 +3865,7 @@ function render(keep){
  h+='<div class="pf">'+aside()+'<div class="pf-main">'
   +'<form id="pfForm" class="pf-main" novalidate>'
    +section('p','Data pribadi','Isi sesuai KTP atau dokumen kepegawaian resmi.')
-   +section('k','Data kepegawaian','Dipakai pada SPT, penugasan, dan rekap SKP.','<div class="pf-note warn">'+ICON_INFO+'<div>Mengubah nama, tanggal lahir, NIP, status, pangkat, jabatan, atau unit akan mengembalikan status ke <b>Menunggu verifikasi</b> sampai admin memeriksanya.</div></div>')
+   +section('k','Data kepegawaian','Dipakai pada SPT, penugasan, dan rekap SKP.','<div class="pf-note warn">'+ICON_INFO+'<div>Data ini juga tercatat di menu <b>Data Personel</b> tanpa data ganda. Bila Anda sudah ada di Data Personel, data lama dipertahankan dan hanya kolom kosong yang diisi. Perubahan nama, tanggal lahir, NIP, status, pangkat, jabatan, atau unit berstatus <b>Menunggu verifikasi</b> dan baru menggantikan data di Data Personel setelah admin memverifikasi.</div></div>')
    +section('d','Kontak darurat','Dihubungi bila terjadi hal mendesak saat bertugas. Boleh dikosongkan, tetapi bila diisi harus lengkap.')
    +'<div class="pf-savebar" id="pfBar" role="status"><span>Ada perubahan yang belum disimpan</span><div><button type="button" class="btn" data-act="reset">Batalkan</button><button type="submit" class="btn primary" id="pfSave">Simpan perubahan</button></div></div>'
   +'</form>'
@@ -3927,7 +3935,7 @@ async function save(e){
  }
  var wasVerified=P.row&&P.row.verified;
  P.row=res.data;P.saved=valuesFromRow(P.row);
- render();applyTop();
+ render();applyTop();refreshPersonnel();
  say(wasVerified&&!P.row.verified?'Profil disimpan. Data kepegawaian menunggu verifikasi admin.':'Profil berhasil disimpan.');
  if(isApprover())loadVerify();
 }
@@ -4058,6 +4066,7 @@ async function setVerified(uid,val){
  if(r.error){say('Gagal memperbarui verifikasi: '+r.error.message,'danger');return}
  P.verList=(P.verList||[]).map(function(x){return x.user_id===uid?r.data:x});
  if(P.user&&uid===P.user.id){var keep=P.dirty?readForm():null;P.row=r.data;render(keep)}else renderVerify();
+ refreshPersonnel();
  say(val?'Data personel diverifikasi.':'Verifikasi dibatalkan.');
 }
 
