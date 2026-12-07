@@ -904,6 +904,113 @@ input,select,textarea{font-size:14px}
 a{text-underline-offset:3px}
 
 </style>
+<style>
+/* ===================== PROFIL SAYA ===================== */
+.avatar{background-size:cover;background-position:center;cursor:pointer;transition:box-shadow .15s}
+.avatar:hover{box-shadow:0 0 0 3px var(--accent-soft)}
+.avatar.has-photo{color:transparent}
+.topbar .profile>div:nth-child(2){cursor:pointer}
+
+.pf{display:grid;grid-template-columns:minmax(290px,340px) minmax(0,1fr);gap:20px;align-items:start}
+.pf-aside{position:sticky;top:84px;display:flex;flex-direction:column;gap:16px}
+.pf-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.pf .card{padding:22px}
+
+/* kartu identitas */
+.pf-id{text-align:center;padding:26px 22px 22px}
+.pf-ring{--p:0;position:relative;width:148px;height:148px;margin:0 auto 14px;border-radius:50%;
+  background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--border-2) 0);display:grid;place-items:center;transition:background .4s}
+.pf-ring:before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--card)}
+.pf-photo{position:relative;width:128px;height:128px;border-radius:50%;background:var(--surface-2) center/cover no-repeat;
+  display:grid;place-items:center;font-size:44px;font-weight:800;color:var(--accent-2);overflow:hidden}
+.pf-photo.has{color:transparent}
+.pf-cam{position:absolute;right:4px;bottom:4px;width:38px;height:38px;border-radius:50%;border:3px solid var(--card);
+  background:var(--accent);color:#fff;display:grid;place-items:center;padding:0;box-shadow:0 4px 12px rgba(0,0,0,.28)}
+.pf-cam:hover{background:var(--accent-2)}
+.pf-cam svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pf-pct{display:inline-block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.pf-pct b{color:var(--text)}
+.pf-id h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.2px;overflow-wrap:anywhere}
+.pf-id .pf-sub{margin:4px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.pf-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px 0 4px}
+.pf-photo-actions{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.pf-photo-actions .btn{padding:7px 12px;font-size:12.5px}
+
+.pf-facts{margin:0;padding:0;list-style:none;display:grid;gap:0}
+.pf-facts li{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--border);font-size:13px}
+.pf-facts li:last-child{border-bottom:0;padding-bottom:0}
+.pf-facts li:first-child{padding-top:0}
+.pf-facts span{color:var(--muted);flex:0 0 auto}
+.pf-facts b{font-weight:600;text-align:right;overflow-wrap:anywhere;min-width:0}
+
+.pf-todo h3{margin:0 0 4px;font-size:14px;font-weight:700}
+.pf-todo p{margin:0 0 12px;font-size:12.5px;color:var(--muted)}
+.pf-todo ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pf-todo button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:8px 11px;font-size:13px;font-weight:600;color:var(--text)}
+.pf-todo button:hover{border-color:var(--accent)}
+.pf-todo button small{color:var(--faint);font-weight:500}
+.pf-more{margin:8px 0 0;font-size:12px;color:var(--faint)}
+.pf-done{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--success);font-weight:600;margin:0}
+
+/* form */
+.pf-sec-h{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.pf-sec-h h3{margin:0;font-size:15.5px;font-weight:800}
+.pf-sec-h p{margin:3px 0 0;font-size:12.5px;color:var(--muted);max-width:60ch}
+.pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.pf-grid .full{grid-column:1/-1}
+.pf .field label .req{color:var(--danger);margin-left:2px}
+.pf .field label .opt{color:var(--faint);font-weight:500;margin-left:4px}
+.pf .field input[readonly]{opacity:.75;cursor:not-allowed}
+.pf .field.bad input,.pf .field.bad select,.pf .field.bad textarea{border-color:var(--danger)}
+.pf .field.bad input:focus,.pf .field.bad select:focus,.pf .field.bad textarea:focus{box-shadow:0 0 0 3px var(--danger-bg)}
+.pf-msg{min-height:0;font-size:12px;line-height:1.4;margin:0}
+.pf-msg.err{color:var(--danger)}
+.pf-msg.warn{color:var(--warning)}
+.pf-msg.hint{color:var(--faint)}
+.pf-note{display:flex;gap:10px;align-items:flex-start;background:var(--info-bg);color:var(--text);border-radius:10px;padding:11px 13px;font-size:12.5px;margin-bottom:16px}
+.pf-note svg{width:17px;height:17px;flex:0 0 auto;margin-top:1px;fill:none;stroke:var(--info);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pf-note.warn{background:var(--warning-bg)}.pf-note.warn svg{stroke:var(--warning)}
+
+.pf-savebar{position:sticky;bottom:14px;z-index:5;display:none;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.pf-savebar.show{display:flex;animation:pfUp .2s ease}
+.pf-savebar span{font-size:13px;font-weight:600}
+.pf-savebar div{display:flex;gap:8px}
+@keyframes pfUp{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+
+/* password */
+.pf-meter{display:flex;gap:5px;margin-top:2px}
+.pf-meter i{flex:1;height:5px;border-radius:4px;background:var(--border-2);transition:background .2s}
+.pf-meter[data-l="1"] i:nth-child(1){background:var(--c-red)}
+.pf-meter[data-l="2"] i:nth-child(-n+2){background:var(--c-orange)}
+.pf-meter[data-l="3"] i:nth-child(-n+3){background:var(--warning)}
+.pf-meter[data-l="4"] i{background:var(--c-green)}
+
+/* verifikasi (admin) */
+.pf-ver .table-wrap{margin:0 -22px -22px}
+.pf-empty{margin:0;padding:6px 0 2px;font-size:13px;color:var(--muted)}
+
+/* banner fitur belum aktif */
+.pf-setup{border-left:4px solid var(--c-orange)}
+.pf-setup h3{margin:0 0 6px;font-size:15px}
+.pf-setup p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+
+/* pemangkas foto */
+.pf-crop-box{width:min(420px,100%)!important}
+.pf-stage{position:relative;width:min(320px,100%);aspect-ratio:1;margin:6px auto 0;border-radius:14px;overflow:hidden;background:#000;touch-action:none;cursor:grab}
+.pf-stage:active{cursor:grabbing}
+.pf-stage canvas{width:100%;height:100%;display:block}
+.pf-stage:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(circle at center,transparent 70.5%,rgba(0,0,0,.58) 71%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.pf-zoom{display:flex;align-items:center;gap:12px;margin:16px auto 0;width:min(320px,100%);font-size:12px;color:var(--muted)}
+.pf-zoom input{flex:1;accent-color:var(--accent)}
+.pf-crop-hint{text-align:center;font-size:12px;color:var(--muted);margin:10px 0 0}
+
+@media(max-width:1020px){.pf{grid-template-columns:1fr}.pf-aside{position:static}}
+@media(max-width:620px){.pf-grid{grid-template-columns:1fr}.pf .card{padding:18px}.pf-ver .table-wrap{margin:0 -18px -18px}}
+@media(prefers-reduced-motion:reduce){.pf-ring,.pf-savebar.show{transition:none;animation:none}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2.5v4M16 2.5v4"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol><symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 16l5-5 1.5 1.5L10.500 17.500 9 18z"/></symbol><symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.300 3.900L1.800 18a2 2 0 0 0 1.700 3h17a2 2 0 0 0 1.700-3L13.700 3.900a2 2 0 0 0-3.400 0z"/><path d="M12 9v4M12 17h.01"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.500-6.200L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.500 6.200L3 16M3 21v-5h5"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 7M18 14.500a6.500 6.500 0 0 1 3.500 5.500"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.800"/><path d="M21 16l-5-5-9 9"/></symbol><symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 17v-3M12 17v-5M15 17v-2"/></symbol><symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6.500" cy="17.500" r="1.800"/><circle cx="17.500" cy="17.500" r="1.800"/></symbol><symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.700 6.300a4 4 0 0 0 5 5L21 12.500 12.500 21a2.100 2.100 0 0 1-3-3L18 9.500"/><path d="M14.700 6.300l-3.700-3.700a5 5 0 0 0-5.500 6.500"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 0 0 .3 1.800l.1.1a2 2 0 1 1-2.800 2.800l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 0 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 0 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.100a1.700 1.700 0 0 0 1.800.3H9a1.700 1.700 0 0 0 1-1.500V3a2 2 0 0 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.100a1.700 1.700 0 0 0-.3 1.800V9a1.700 1.700 0 0 0 1.500 1H21a2 2 0 0 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.500-3.400 8.200-8 9-4.600-.8-8-4.500-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.300-4.300"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol><symbol id="i-arrowup" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol><symbol id="i-arrowdown" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.500 5.100L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.500-6.900A2 2 0 0 0 16.700 4H7.300a2 2 0 0 0-1.800 1.100z"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.500l5 3.500-5 3.500z"/></symbol></defs></svg>
@@ -946,6 +1053,7 @@ a{text-underline-offset:3px}
   <nav class="nav">
     <div class="nav-title">Utama</div>
     <button class="active" onclick="showPage('dashboard',this)"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Dashboard</button>
+    <button data-pf="1" onclick="showPage('profil',this)"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Profil Saya</button>
     <div class="nav-title">Operasional</div>
     <button onclick="showPage('kegiatan',this)"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg>Kegiatan</button>
     <button onclick="showPage('penugasan',this)"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg>Penugasan</button>
@@ -990,6 +1098,11 @@ a{text-underline-offset:3px}
     <div class="table-wrap" style="margin:0"><table class="table"><thead><tr><th>Kegiatan</th><th>Tanggal</th><th>Lokasi</th><th>Penanggung Jawab</th><th>Status</th></tr></thead>
     <tbody id="recentTable"><tr><td colspan="5" style="text-align:center;color:var(--muted);padding:26px">Belum ada kegiatan.</td></tr></tbody></table></div>
   </div>
+</section>
+
+<section id="profil" class="page" aria-label="Profil saya">
+  <div class="page-head"><div><h1>Profil Saya</h1><p>Kelola foto, data pribadi, dan data kepegawaian Anda. Data yang akurat memudahkan penugasan, SPT, dan pelaporan.</p></div></div>
+  <div id="pfBody"></div>
 </section>
 
 <section id="kegiatan" class="page">
@@ -1228,6 +1341,7 @@ function showApp(name,role){
  if(window.loadActivitiesFromDB)window.loadActivitiesFromDB();
  if(window.loadTemplatesFromDB)window.loadTemplatesFromDB();
  if(window.startRealtimeSync)window.startRealtimeSync();
+ if(window.initProfile)window.initProfile();
 }
 
 function mapSupabaseError(msg){
@@ -1289,6 +1403,7 @@ async function login(){
 
 async function logout(){
  if(window.stopRealtimeSync)window.stopRealtimeSync();
+ if(window.resetProfile)window.resetProfile();
  const {error}=await sbClient.auth.signOut();
  if(error){toast('Gagal keluar: '+error.message);return;}
  document.getElementById('app').style.display='none';
@@ -2325,7 +2440,7 @@ render();
   var txt=hd.firstElementChild;if(!txt)return;
   hd.classList.add('phero');
   var rest=[].slice.call(hd.children).slice(1),
-      id=sec.id,M={arsip:'archive',dokumentasi:'img',kegiatan:'cal',penugasan:'clip',laporan:'edit',pelanggaran:'warn',tindaklanjut:'repeat',personel:'users',riwayat:'clock',statistik:'chart',kendaraan:'truck',peralatan:'tool',pengguna:'user',template:'layout',pengaturan:'gear',audit:'shield',periodik:'bars',spt:'doc'},ic=M[id]||'doc';
+      id=sec.id,M={arsip:'archive',dokumentasi:'img',kegiatan:'cal',penugasan:'clip',laporan:'edit',pelanggaran:'warn',tindaklanjut:'repeat',personel:'users',riwayat:'clock',statistik:'chart',kendaraan:'truck',peralatan:'tool',pengguna:'user',profil:'user',template:'layout',pengaturan:'gear',audit:'shield',periodik:'bars',spt:'doc'},ic=M[id]||'doc';
   var orbs=document.createElement('div');orbs.innerHTML='<i class="h-orb o1"></i><i class="h-orb o2"></i>';
   while(orbs.firstChild)hd.insertBefore(orbs.firstChild,hd.firstChild);
   var ico=document.createElement('div');ico.className='ph-ico';ico.innerHTML='<svg class="i" aria-hidden="true"><use href="#i-'+ic+'"/></svg>';
@@ -3522,6 +3637,476 @@ window.updateDashboard();
   if(u){new MutationObserver(sync).observe(u,{childList:true,characterData:true,subtree:true});sync();}
   var t=document.getElementById('todayLabel');
   if(t){try{t.textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){}}
+})();
+</script>
+<script>
+/* ===================== PROFIL SAYA =====================
+   Profil personel: foto (dipangkas & dikompres di browser), data pribadi,
+   data kepegawaian, kontak darurat, ganti password, dan verifikasi admin.
+   Tabel/bucket: user_profiles, profile-photos  (lihat supabase_profil.sql)
+   ======================================================== */
+(function(){
+'use strict';
+var BUCKET='profile-photos',MAX_IMG=8*1024*1024,IMG_OK=/^image\/(jpeg|png|webp)$/;
+var APPROVERS=['Admin','Operator/Admin Bidang'];
+var EDU=['SMA/SMK/Sederajat','D1','D2','D3','D4','S1','S2','S3'];
+var EMP=['PNS','CPNS','PPPK','Non-ASN'];
+var REL=['Suami/Istri','Orang tua','Anak','Saudara kandung','Kerabat','Lainnya'];
+var RANKS=['Juru Muda (I/a)','Juru Muda Tingkat I (I/b)','Juru (I/c)','Juru Tingkat I (I/d)','Pengatur Muda (II/a)','Pengatur Muda Tingkat I (II/b)','Pengatur (II/c)','Pengatur Tingkat I (II/d)','Penata Muda (III/a)','Penata Muda Tingkat I (III/b)','Penata (III/c)','Penata Tingkat I (III/d)','Pembina (IV/a)','Pembina Tingkat I (IV/b)','Pembina Utama Muda (IV/c)','Pembina Utama Madya (IV/d)','Pembina Utama (IV/e)'];
+
+var FIELDS=[
+ {k:'full_name',l:'Nama lengkap',s:'p',t:'text',req:1,max:100,ph:'Nama beserta gelar',ac:'name'},
+ {k:'gender',l:'Jenis kelamin',s:'p',t:'select',req:1,o:['Laki-laki','Perempuan']},
+ {k:'birth_place',l:'Tempat lahir',s:'p',t:'text',req:1,max:60,ph:'Kota/kabupaten kelahiran'},
+ {k:'birth_date',l:'Tanggal lahir',s:'p',t:'date',req:1},
+ {k:'education',l:'Pendidikan terakhir',s:'p',t:'select',o:EDU},
+ {k:'phone',l:'Nomor HP / WhatsApp',s:'p',t:'tel',req:1,max:20,ph:'081234567890',hint:'Nomor aktif untuk koordinasi penugasan.',ac:'tel'},
+ {k:'address',l:'Alamat tempat tinggal',s:'p',t:'textarea',full:1,max:300,ph:'Jalan, RT/RW, kelurahan/desa, kecamatan'},
+ {k:'employment',l:'Status kepegawaian',s:'k',t:'select',req:1,o:EMP},
+ {k:'nip',l:'NIP',optText:'wajib untuk PNS, CPNS, PPPK',s:'k',t:'text',max:24,ph:'18 digit angka',hint:'18 digit angka tanpa spasi. Non-ASN boleh dikosongkan.',im:'numeric'},
+ {k:'rank_group',l:'Pangkat / golongan',s:'k',t:'text',max:60,ph:'Pilih atau ketik',list:'pf_ranks'},
+ {k:'position',l:'Jabatan',s:'k',t:'text',req:1,max:100,ph:'Contoh: Polisi Pamong Praja Pemula'},
+ {k:'unit',l:'Unit / bidang',s:'k',t:'text',full:1,req:1,max:100,ph:'Unit kerja atau bidang',list:'pf_units'},
+ {k:'emergency_name',l:'Nama kontak darurat',s:'d',t:'text',max:100,ph:'Nama keluarga atau kerabat'},
+ {k:'emergency_relation',l:'Hubungan',s:'d',t:'select',o:REL},
+ {k:'emergency_phone',l:'Nomor HP kontak darurat',s:'d',t:'tel',max:20,ph:'081234567890',full:1}
+];
+var FMAP={};FIELDS.forEach(function(f){FMAP[f.k]=f});
+var LBL={photo:'Foto profil',full_name:'Nama lengkap',gender:'Jenis kelamin',birth_place:'Tempat lahir',birth_date:'Tanggal lahir',education:'Pendidikan terakhir',phone:'Nomor HP',address:'Alamat',employment:'Status kepegawaian',nip:'NIP',position:'Jabatan',unit:'Unit / bidang',emergency_name:'Kontak darurat',emergency_phone:'Nomor kontak darurat'};
+
+var P={user:null,row:null,saved:{},missing:false,loaded:false,photoUrl:'',dirty:false,busy:false,verList:null,verFilter:'pending',timer:null,nudged:false};
+var C={img:null,base:1,zoom:1,ox:0,oy:0,drag:null};
+
+function $(i){return document.getElementById(i)}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]})}
+function say(m,t){if(typeof toast==='function')toast(m,t)}
+function isApprover(){return APPROVERS.indexOf(window.__myRole)>=0}
+function topName(){var e=$('userName');return e?String(e.textContent||'').trim():''}
+function topRole(){var e=$('userRole');return e?String(e.textContent||'').trim():''}
+function initials(n){var w=String(n||'').replace(/,.*$/,'').split(/\s+/).filter(function(x){return /^\p{L}/u.test(x)&&!/^(drs?|ir|h|hj)\.?$/i.test(x)});return ((w[0]||'?')[0]+((w[1]||'')[0]||'')).toUpperCase()}
+function fmtDate(iso,time){if(!iso)return '-';var d=new Date(iso);if(isNaN(d))return '-';var o={day:'numeric',month:'long',year:'numeric'};if(time){o.hour='2-digit';o.minute='2-digit'}try{return d.toLocaleString('id-ID',o)}catch(e){return d.toISOString().slice(0,10)}}
+function toPhone(s){var d=String(s||'').replace(/[^\d+]/g,'');if(d.indexOf('+62')===0)d='0'+d.slice(3);else if(d.indexOf('62')===0)d='0'+d.slice(2);return d.replace(/\D/g,'')}
+function valuesFromRow(r){var v={};FIELDS.forEach(function(f){v[f.k]=r&&r[f.k]!=null?String(r[f.k]):''});if(!r){v.full_name=topName()}return v}
+function hasPhoto(){return !!(P.row&&P.row.photo_path)}
+
+/* ---------- kelengkapan ---------- */
+function completion(v){
+ var keys=['full_name','gender','birth_place','birth_date','education','phone','address','employment','position','unit','emergency_name','emergency_phone'];
+ if(v.employment!=='Non-ASN')keys.push('nip');
+ var miss=keys.filter(function(k){return !String(v[k]||'').trim()});
+ var total=keys.length+1;if(!hasPhoto())miss.push('photo');
+ return {pct:Math.round((total-miss.length)/total*100),miss:miss};
+}
+
+/* ---------- validasi ---------- */
+var NAME_RE=/^[\p{L}][\p{L}\p{M}\s.,'’\-]*$/u,PLACE_RE=/^[\p{L}][\p{L}\p{M}\s.'’\-]*$/u;
+function validate(v){
+ var E={},W={};
+ if(!v.full_name)E.full_name='Nama lengkap wajib diisi.';
+ else if(v.full_name.length<3)E.full_name='Nama terlalu pendek (minimal 3 karakter).';
+ else if(!NAME_RE.test(v.full_name))E.full_name='Gunakan huruf, spasi, titik, atau koma saja.';
+ if(!v.gender)E.gender='Pilih jenis kelamin.';
+ if(!v.birth_place)E.birth_place='Tempat lahir wajib diisi.';
+ else if(v.birth_place.length<2||!PLACE_RE.test(v.birth_place))E.birth_place='Tulis nama kota/kabupaten dengan huruf saja.';
+ if(!v.birth_date)E.birth_date='Tanggal lahir wajib diisi.';
+ else{
+  var d=new Date(v.birth_date+'T00:00:00'),now=new Date();
+  if(isNaN(d))E.birth_date='Tanggal lahir tidak valid.';
+  else if(d>now)E.birth_date='Tanggal lahir tidak boleh di masa depan.';
+  else{var age=now.getFullYear()-d.getFullYear()-((now.getMonth()<d.getMonth()||(now.getMonth()===d.getMonth()&&now.getDate()<d.getDate()))?1:0);
+   if(age<17||age>70)E.birth_date='Usia harus 17–70 tahun. Periksa kembali tanggal lahir.'}
+ }
+ if(!v.phone)E.phone='Nomor HP wajib diisi.';
+ else if(!/^08\d{8,12}$/.test(toPhone(v.phone)))E.phone='Nomor HP tidak valid. Contoh: 081234567890.';
+ if(v.address&&v.address.length>300)E.address='Alamat maksimal 300 karakter.';
+ if(!v.employment)E.employment='Pilih status kepegawaian.';
+ var nip=String(v.nip||'').replace(/\D/g,'');
+ if(v.employment&&v.employment!=='Non-ASN'){
+  if(!nip)E.nip='NIP wajib diisi untuk '+v.employment+'.';
+  else if(!/^\d{18}$/.test(nip))E.nip='NIP harus 18 digit angka (sekarang '+nip.length+' digit).';
+  else{
+   var w=[];
+   if(v.birth_date&&nip.slice(0,8)!==v.birth_date.replace(/-/g,''))w.push('8 digit pertama NIP ('+nip.slice(6,8)+'-'+nip.slice(4,6)+'-'+nip.slice(0,4)+') tidak sama dengan tanggal lahir yang diisi.');
+   if(v.gender&&(v.employment==='PNS'||v.employment==='CPNS')){var g=nip.charAt(14);if((g==='1'&&v.gender!=='Laki-laki')||(g==='2'&&v.gender!=='Perempuan'))w.push('Digit jenis kelamin pada NIP tidak sesuai dengan jenis kelamin yang dipilih.')}
+   if(w.length)W.nip=w.join(' ')+' Pastikan data sudah benar.';
+  }
+ }else if(nip&&!/^\d{8,20}$/.test(nip))E.nip='ID pegawai hanya angka (8–20 digit).';
+ if(!v.position)E.position='Jabatan wajib diisi.';
+ else if(v.position.length<3)E.position='Jabatan terlalu pendek.';
+ if(!v.unit)E.unit='Unit / bidang wajib diisi.';
+ var anyE=v.emergency_name||v.emergency_relation||v.emergency_phone;
+ if(anyE){
+  if(!v.emergency_name)E.emergency_name='Isi nama kontak darurat.';
+  else if(!NAME_RE.test(v.emergency_name))E.emergency_name='Gunakan huruf, spasi, titik, atau koma saja.';
+  if(!v.emergency_relation)E.emergency_relation='Pilih hubungan.';
+  if(!v.emergency_phone)E.emergency_phone='Isi nomor HP kontak darurat.';
+  else if(!/^08\d{8,12}$/.test(toPhone(v.emergency_phone)))E.emergency_phone='Nomor HP tidak valid. Contoh: 081234567890.';
+ }
+ return {E:E,W:W};
+}
+
+/* ---------- ambil data ---------- */
+async function load(){
+ try{
+  var s=await sbClient.auth.getSession(),u=s&&s.data&&s.data.session&&s.data.session.user;
+  if(!u)return;
+  P.user=u;P.missing=false;
+  var r=await sbClient.from('user_profiles').select('*').eq('user_id',u.id).maybeSingle();
+  if(r.error){
+   if(/does not exist|schema cache|PGRST205|42P01/i.test((r.error.code||'')+' '+(r.error.message||'')))P.missing=true;
+   else console.error('Profil: gagal memuat',r.error);
+   P.row=null;
+  }else P.row=r.data||null;
+  P.loaded=true;P.saved=valuesFromRow(P.row);
+  await refreshPhoto();
+  render();applyTop();
+  clearInterval(P.timer);P.timer=setInterval(function(){refreshPhoto().then(applyTop)},50*60*1000);
+  if(isApprover()&&!P.missing)loadVerify();
+  if(!P.missing&&!P.nudged){P.nudged=true;var c=completion(P.saved);if(c.pct<60)setTimeout(function(){say('Profil Anda baru '+c.pct+'% lengkap. Buka menu Profil Saya untuk melengkapinya.')},1400)}
+ }catch(e){console.error('Profil:',e)}
+}
+async function refreshPhoto(){
+ P.photoUrl='';
+ var p=P.row&&P.row.photo_path;if(!p)return;
+ var r=await sbClient.storage.from(BUCKET).createSignedUrl(p,3600);
+ if(!r.error&&r.data)P.photoUrl=r.data.signedUrl;
+}
+function applyTop(){
+ var a=$('userAvatar');
+ if(a){
+  if(P.photoUrl){a.style.backgroundImage='url("'+P.photoUrl+'")';a.classList.add('has-photo')}
+  else{a.style.backgroundImage='';a.classList.remove('has-photo')}
+ }
+ var n=$('userName');
+ if(n&&P.row&&P.row.full_name&&n.textContent!==P.row.full_name)n.textContent=P.row.full_name;
+}
+
+/* ---------- tampilan ---------- */
+var ICON_CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>';
+var ICON_INFO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+function verBadge(r){
+ if(!r||(!r.nip&&!r.position))return '<span class="badge neutral">Belum dilengkapi</span>';
+ return r.verified?'<span class="badge success">Terverifikasi admin</span>':'<span class="badge warning">Menunggu verifikasi</span>';
+}
+function aside(){
+ var v=P.saved,c=completion(v),name=v.full_name||topName()||'Pengguna',u=P.user||{};
+ var todo=c.miss.length
+  ?'<ul>'+c.miss.slice(0,6).map(function(k){return '<li><button type="button" data-act="focus" data-k="'+k+'">'+esc(LBL[k]||k)+'<small>Lengkapi</small></button></li>'}).join('')+'</ul>'+(c.miss.length>6?'<p class="pf-more">dan '+(c.miss.length-6)+' data lainnya</p>':'')
+  :'<p class="pf-done">Profil Anda sudah lengkap.</p>';
+ return '<aside class="pf-aside">'
+  +'<div class="card pf-id">'
+   +'<div class="pf-ring" style="--p:'+c.pct+'"><div class="pf-photo'+(P.photoUrl?' has':'')+'" id="pfPhoto" role="img" aria-label="Foto profil"'+(P.photoUrl?' style="background-image:url(&quot;'+esc(P.photoUrl)+'&quot;)"':'')+'>'+esc(initials(name))+'</div>'
+   +'<button type="button" class="pf-cam" data-act="pick" title="Ganti foto" aria-label="Ganti foto profil">'+ICON_CAM+'</button></div>'
+   +'<div class="pf-pct"><b>'+c.pct+'%</b> profil lengkap</div>'
+   +'<h2>'+esc(name)+'</h2>'
+   +'<p class="pf-sub">'+(v.position?esc(v.position):'Jabatan belum diisi')+'</p>'
+   +(v.unit?'<p class="pf-sub">'+esc(v.unit)+'</p>':'')
+   +'<div class="pf-badges"><span class="badge info">'+esc(topRole()||'-')+'</span>'+verBadge(P.row)+'</div>'
+   +'<div class="pf-photo-actions"><button type="button" class="btn" data-act="pick">'+(hasPhoto()?'Ganti foto':'Unggah foto')+'</button>'+(hasPhoto()?'<button type="button" class="btn danger" data-act="removePhoto">Hapus</button>':'')+'</div>'
+   +'<input type="file" id="pfFile" accept="image/jpeg,image/png,image/webp" hidden>'
+  +'</div>'
+  +'<div class="card"><ul class="pf-facts">'
+   +'<li><span>Email</span><b>'+esc(u.email||'-')+'</b></li>'
+   +'<li><span>Role</span><b>'+esc(topRole()||'-')+'</b></li>'
+   +'<li><span>Status akun</span><b>Aktif</b></li>'
+   +'<li><span>Bergabung</span><b>'+esc(fmtDate(u.created_at))+'</b></li>'
+   +'<li><span>Login terakhir</span><b>'+esc(fmtDate(u.last_sign_in_at,true))+'</b></li>'
+  +'</ul></div>'
+  +'<div class="card pf-todo"><h3>Kelengkapan profil</h3><p>'+(c.miss.length?'Lengkapi data berikut agar profil Anda utuh.':'Terima kasih sudah melengkapi data Anda.')+'</p>'+todo+'</div>'
+ +'</aside>';
+}
+function fieldHtml(f){
+ var id='pf_'+f.k,val=P.saved[f.k]||'',lab='<label for="'+id+'">'+f.l+(f.req?'<span class="req" aria-hidden="true">*</span>':'<span class="opt">'+(f.optText||'opsional')+'</span>')+'</label>',ctl;
+ if(f.t==='select')ctl='<select id="'+id+'" name="'+f.k+'"'+(f.req?' required':'')+'><option value="">Pilih…</option>'+f.o.map(function(o){return '<option'+(o===val?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>';
+ else if(f.t==='textarea')ctl='<textarea id="'+id+'" name="'+f.k+'" rows="3" maxlength="'+(f.max||300)+'" placeholder="'+esc(f.ph||'')+'">'+esc(val)+'</textarea>';
+ else ctl='<input id="'+id+'" name="'+f.k+'" type="'+f.t+'" value="'+esc(val)+'"'+(f.max?' maxlength="'+f.max+'"':'')+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+(f.im?' inputmode="'+f.im+'"':'')+(f.ac?' autocomplete="'+f.ac+'"':' autocomplete="off"')+(f.list?' list="'+f.list+'"':'')+(f.t==='date'?' min="1950-01-01" max="'+new Date().toISOString().slice(0,10)+'"':'')+(f.req?' required':'')+'>';
+ return '<div class="field'+(f.full?' full':'')+'" data-k="'+f.k+'">'+lab+ctl+'<p class="pf-msg hint" id="'+id+'_m">'+esc(f.hint||'')+'</p></div>';
+}
+function section(key,title,desc,note){
+ return '<div class="card"><div class="pf-sec-h"><div><h3>'+title+'</h3><p>'+desc+'</p></div></div>'+(note||'')
+  +'<div class="pf-grid">'+FIELDS.filter(function(f){return f.s===key}).map(fieldHtml).join('')+'</div></div>';
+}
+function units(){
+ var seen={},out=[];((window.__db&&window.__db.personnel)||[]).forEach(function(p){var u=String(p.unit||'').trim();if(u&&!seen[u]){seen[u]=1;out.push(u)}});
+ return out;
+}
+function passwordCard(){
+ return '<form class="card" id="pfPwForm" novalidate>'
+  +'<div class="pf-sec-h"><div><h3>Keamanan akun</h3><p>Ganti password secara berkala. Gunakan kombinasi huruf dan angka, minimal 8 karakter.</p></div></div>'
+  +'<div class="pf-grid">'
+  +'<div class="field full"><label for="pw_cur">Password saat ini</label><input id="pw_cur" type="password" autocomplete="current-password"><p class="pf-msg" id="pw_cur_m"></p></div>'
+  +'<div class="field"><label for="pw_new">Password baru</label><input id="pw_new" type="password" autocomplete="new-password"><div class="pf-meter" id="pw_meter" data-l="0"><i></i><i></i><i></i><i></i></div><p class="pf-msg hint" id="pw_new_m">Minimal 8 karakter, mengandung huruf dan angka.</p></div>'
+  +'<div class="field"><label for="pw_con">Ulangi password baru</label><input id="pw_con" type="password" autocomplete="new-password"><p class="pf-msg" id="pw_con_m"></p></div>'
+  +'</div>'
+  +'<div class="form-actions" style="align-items:center;justify-content:space-between"><label style="font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center"><input type="checkbox" id="pw_show"> Tampilkan password</label><button class="btn primary" type="submit" id="pw_btn">Ganti password</button></div>'
+  +'</form>';
+}
+function verifyCard(){
+ return '<div class="card pf-ver" id="pfVerify"></div>';
+}
+function render(keep){
+ var sec=$('pfBody');if(!sec)return;
+ var y=window.pageYOffset;
+ if(!P.loaded){sec.innerHTML='<div class="card"><p class="pf-empty">Memuat profil…</p></div>';return}
+ var h='';
+ if(P.missing){
+  h+='<div class="pf"><div class="pf-main" style="grid-column:1/-1"><div class="card pf-setup"><h3>Fitur profil belum diaktifkan di database</h3><p>Jalankan file <code>supabase_profil.sql</code> di Supabase (menu SQL Editor, lalu Run), kemudian muat ulang halaman ini.</p></div>'+passwordCard()+'</div></div>';
+  sec.innerHTML=h;P.dirty=false;return;
+ }
+ var un=units();
+ h+='<div class="pf">'+aside()+'<div class="pf-main">'
+  +'<form id="pfForm" class="pf-main" novalidate>'
+   +section('p','Data pribadi','Isi sesuai KTP atau dokumen kepegawaian resmi.')
+   +section('k','Data kepegawaian','Dipakai pada SPT, penugasan, dan rekap SKP.','<div class="pf-note warn">'+ICON_INFO+'<div>Mengubah nama, tanggal lahir, NIP, status, pangkat, jabatan, atau unit akan mengembalikan status ke <b>Menunggu verifikasi</b> sampai admin memeriksanya.</div></div>')
+   +section('d','Kontak darurat','Dihubungi bila terjadi hal mendesak saat bertugas. Boleh dikosongkan, tetapi bila diisi harus lengkap.')
+   +'<div class="pf-savebar" id="pfBar" role="status"><span>Ada perubahan yang belum disimpan</span><div><button type="button" class="btn" data-act="reset">Batalkan</button><button type="submit" class="btn primary" id="pfSave">Simpan perubahan</button></div></div>'
+  +'</form>'
+  +passwordCard()+(isApprover()?verifyCard():'')
+  +'</div></div>'
+  +'<datalist id="pf_ranks">'+RANKS.map(function(r){return '<option value="'+esc(r)+'">'}).join('')+'</datalist>'
+  +'<datalist id="pf_units">'+un.map(function(r){return '<option value="'+esc(r)+'">'}).join('')+'</datalist>';
+ sec.innerHTML=h;
+ P.dirty=false;
+ if(keep){FIELDS.forEach(function(f){var e=$('pf_'+f.k);if(e&&keep[f.k]!=null)e.value=keep[f.k]});checkDirty()}
+ if(isApprover())renderVerify();
+ window.scrollTo(0,y);
+}
+
+/* ---------- form: validasi tampilan & perubahan ---------- */
+function readForm(){var o={};FIELDS.forEach(function(f){var e=$('pf_'+f.k);o[f.k]=e?String(e.value||'').trim():(P.saved[f.k]||'')});return o}
+function paintField(k,E,W){
+ var f=FMAP[k],box=document.querySelector('#pfForm .field[data-k="'+k+'"]'),m=$('pf_'+k+'_m'),el=$('pf_'+k);if(!box||!m)return;
+ var err=E[k],warn=W[k];
+ box.classList.toggle('bad',!!err);if(el){if(err)el.setAttribute('aria-invalid','true');else el.removeAttribute('aria-invalid')}
+ m.className='pf-msg '+(err?'err':warn?'warn':'hint');
+ m.textContent=err||warn||(f.hint||'');
+}
+function paintAll(r){FIELDS.forEach(function(f){paintField(f.k,r.E,r.W)})}
+function checkDirty(){
+ var cur=readForm(),d=FIELDS.some(function(f){return (cur[f.k]||'')!==(P.saved[f.k]||'')});
+ P.dirty=d;var b=$('pfBar');if(b)b.classList.toggle('show',d);
+}
+function onFormInput(e){
+ var t=e.target;if(!t||!t.id||t.id.indexOf('pf_')!==0)return;
+ checkDirty();
+ var k=t.id.slice(3);var box=t.closest('.field');if(box&&box.classList.contains('bad')){var r=validate(readForm());paintField(k,r.E,r.W)}
+}
+function onFormBlur(e){
+ var t=e.target;if(!t||!t.id||t.id.indexOf('pf_')!==0)return;
+ var k=t.id.slice(3);
+ if(k==='phone'||k==='emergency_phone'){if(t.value.trim())t.value=toPhone(t.value)}
+ if(k==='nip'){t.value=t.value.replace(/\D/g,'')}
+ if(k==='full_name'||k==='birth_place'||k==='emergency_name'||k==='position'||k==='unit'){t.value=t.value.replace(/\s+/g,' ').trim()}
+ var touched=t.value.trim()!==''||t.required;
+ if(touched){var r=validate(readForm());
+  paintField(k,r.E,r.W);
+  if(k==='birth_date'||k==='gender'||k==='employment')paintField('nip',r.E,r.W);
+ }
+ checkDirty();
+}
+async function save(e){
+ e.preventDefault();if(P.busy)return;
+ var v=readForm();
+ v.phone=v.phone?toPhone(v.phone):'';v.emergency_phone=v.emergency_phone?toPhone(v.emergency_phone):'';v.nip=v.nip.replace(/\D/g,'');
+ var r=validate(v);paintAll(r);
+ var bad=Object.keys(r.E);
+ if(bad.length){var first=FIELDS.filter(function(f){return r.E[f.k]})[0];var el=first&&$('pf_'+first.k);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true})}say('Periksa kembali isian yang ditandai merah.','danger');return}
+ if(r.W.nip&&!window.confirm(r.W.nip+'\n\nTetap simpan?'))return;
+ var row={user_id:P.user.id,email:String(P.user.email||'').toLowerCase()};
+ FIELDS.forEach(function(f){row[f.k]=v[f.k]||null});
+ P.busy=true;var btn=$('pfSave');if(btn){btn.disabled=true;btn.textContent='Menyimpan…'}
+ var res=await sbClient.from('user_profiles').upsert(row,{onConflict:'user_id'}).select().single();
+ P.busy=false;
+ if(res.error){
+  if(btn){btn.disabled=false;btn.textContent='Simpan perubahan'}
+  var c=res.error.code||'',m=res.error.message||'';
+  if(c==='23505'||/duplicate key/i.test(m)){var el2=$('pf_nip');var box=el2&&el2.closest('.field');if(box){box.classList.add('bad');$('pf_nip_m').className='pf-msg err';$('pf_nip_m').textContent='NIP ini sudah terdaftar pada akun lain. Hubungi admin bila NIP Anda benar.';el2.focus()}say('NIP sudah terdaftar pada akun lain.','danger')}
+  else if(c==='42501'||/row-level security/i.test(m))say('Anda tidak memiliki izin menyimpan profil. Periksa kebijakan RLS.','danger');
+  else say('Gagal menyimpan profil: '+m,'danger');
+  return;
+ }
+ var wasVerified=P.row&&P.row.verified;
+ P.row=res.data;P.saved=valuesFromRow(P.row);
+ render();applyTop();
+ say(wasVerified&&!P.row.verified?'Profil disimpan. Data kepegawaian menunggu verifikasi admin.':'Profil berhasil disimpan.');
+ if(isApprover())loadVerify();
+}
+
+/* ---------- foto ---------- */
+function onPick(e){
+ var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ if(!IMG_OK.test(f.type)){say('Format foto harus JPG, PNG, atau WebP.','danger');return}
+ if(f.size>MAX_IMG){say('Ukuran foto maksimal 8 MB.','danger');return}
+ var url=URL.createObjectURL(f),img=new Image();
+ img.onload=function(){URL.revokeObjectURL(url);if(img.naturalWidth<200||img.naturalHeight<200){say('Resolusi foto terlalu kecil (minimal 200×200 piksel).','danger');return}openCropper(img)};
+ img.onerror=function(){URL.revokeObjectURL(url);say('Foto tidak dapat dibaca. Coba file lain.','danger')};
+ img.src=url;
+}
+function ensureCropModal(){
+ var m=$('pfCropModal');if(m)return m;
+ m=document.createElement('div');m.id='pfCropModal';m.className='modal';
+ m.innerHTML='<div class="modal-box pf-crop-box" role="dialog" aria-modal="true" aria-labelledby="pfCropT"><div class="modal-head"><h2 id="pfCropT">Atur foto profil</h2><button class="close" type="button" aria-label="Tutup" data-crop="close">×</button></div>'
+  +'<div class="pf-stage" id="pfStage"><canvas id="pfCanvas" width="640" height="640" tabindex="0" aria-label="Area pemangkasan foto. Geser atau gunakan tombol panah untuk mengatur posisi."></canvas></div>'
+  +'<div class="pf-zoom"><span>Kecil</span><input type="range" id="pfZoom" min="1" max="3" step="0.01" value="1" aria-label="Perbesar foto"><span>Besar</span></div>'
+  +'<p class="pf-crop-hint">Geser foto untuk mengatur posisi. Bagian di dalam lingkaran yang akan ditampilkan.</p>'
+  +'<div class="form-actions"><button class="btn" type="button" data-crop="close">Batal</button><button class="btn primary" type="button" id="pfCropSave" data-crop="save">Simpan foto</button></div></div>';
+ document.body.appendChild(m);
+ m.addEventListener('click',function(e){
+  if(e.target===m||e.target.getAttribute('data-crop')==='close')closeModal('pfCropModal');
+  else if(e.target.getAttribute('data-crop')==='save')cropSave();
+ });
+ var st=$('pfStage');
+ st.addEventListener('pointerdown',function(e){C.drag={x:e.clientX,y:e.clientY};st.setPointerCapture(e.pointerId)});
+ st.addEventListener('pointermove',function(e){if(!C.drag)return;var k=640/st.clientWidth;C.ox+=(e.clientX-C.drag.x)*k;C.oy+=(e.clientY-C.drag.y)*k;C.drag={x:e.clientX,y:e.clientY};drawCrop()});
+ var end=function(){C.drag=null};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+ st.addEventListener('wheel',function(e){e.preventDefault();var z=$('pfZoom');z.value=Math.min(3,Math.max(1,+z.value+(e.deltaY<0?.08:-.08)));C.zoom=+z.value;drawCrop()},{passive:false});
+ $('pfZoom').addEventListener('input',function(e){C.zoom=+e.target.value;drawCrop()});
+ $('pfCanvas').addEventListener('keydown',function(e){var s=24,h=true;if(e.key==='ArrowLeft')C.ox-=s;else if(e.key==='ArrowRight')C.ox+=s;else if(e.key==='ArrowUp')C.oy-=s;else if(e.key==='ArrowDown')C.oy+=s;else h=false;if(h){e.preventDefault();drawCrop()}});
+ return m;
+}
+function openCropper(img){
+ ensureCropModal();
+ C.img=img;C.base=640/Math.min(img.naturalWidth,img.naturalHeight);C.zoom=1;C.ox=0;C.oy=0;$('pfZoom').value=1;
+ $('pfCropSave').disabled=false;$('pfCropSave').textContent='Simpan foto';
+ openModal('pfCropModal');drawCrop();
+}
+function drawCrop(){
+ var cv=$('pfCanvas');if(!cv||!C.img)return;
+ var sc=C.base*C.zoom,w=C.img.naturalWidth*sc,h=C.img.naturalHeight*sc,mx=Math.max(0,(w-640)/2),my=Math.max(0,(h-640)/2);
+ C.ox=Math.min(mx,Math.max(-mx,C.ox));C.oy=Math.min(my,Math.max(-my,C.oy));
+ var x=cv.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,640,640);
+ x.imageSmoothingQuality='high';x.drawImage(C.img,(640-w)/2+C.ox,(640-h)/2+C.oy,w,h);
+}
+async function ensureRow(){
+ if(P.row)return true;
+ var r=await sbClient.from('user_profiles').insert({user_id:P.user.id,email:String(P.user.email||'').toLowerCase(),full_name:P.saved.full_name||null}).select().single();
+ if(r.error){say('Gagal menyiapkan profil: '+r.error.message,'danger');return false}
+ P.row=r.data;return true;
+}
+async function cropSave(){
+ var btn=$('pfCropSave');btn.disabled=true;btn.textContent='Menyimpan…';
+ var out=document.createElement('canvas');out.width=out.height=512;
+ var x=out.getContext('2d');x.imageSmoothingQuality='high';x.drawImage($('pfCanvas'),0,0,640,640,0,0,512,512);
+ var blob=await new Promise(function(res){out.toBlob(res,'image/jpeg',.88)});
+ if(!blob){say('Gagal memproses foto.','danger');btn.disabled=false;btn.textContent='Simpan foto';return}
+ var keep=P.dirty?readForm():null;
+ if(!(await ensureRow())){btn.disabled=false;btn.textContent='Simpan foto';return}
+ var old=P.row.photo_path,path=P.user.id+'/avatar_'+Date.now()+'.jpg';
+ var up=await sbClient.storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false,cacheControl:'3600'});
+ if(up.error){say('Gagal mengunggah foto: '+up.error.message,'danger');btn.disabled=false;btn.textContent='Simpan foto';return}
+ var r=await sbClient.from('user_profiles').update({photo_path:path}).eq('user_id',P.user.id).select().single();
+ if(r.error){sbClient.storage.from(BUCKET).remove([path]);say('Gagal menyimpan foto: '+r.error.message,'danger');btn.disabled=false;btn.textContent='Simpan foto';return}
+ P.row=r.data;if(old)sbClient.storage.from(BUCKET).remove([old]);
+ await refreshPhoto();closeModal('pfCropModal');render(keep);applyTop();say('Foto profil diperbarui.');
+}
+async function removePhoto(){
+ if(!hasPhoto()||!window.confirm('Hapus foto profil Anda?'))return;
+ var keep=P.dirty?readForm():null,old=P.row.photo_path;
+ var r=await sbClient.from('user_profiles').update({photo_path:null}).eq('user_id',P.user.id).select().single();
+ if(r.error){say('Gagal menghapus foto: '+r.error.message,'danger');return}
+ sbClient.storage.from(BUCKET).remove([old]);
+ P.row=r.data;P.photoUrl='';render(keep);applyTop();say('Foto profil dihapus.');
+}
+
+/* ---------- password ---------- */
+function strength(p){
+ var s=0;if(p.length>=8)s++;if(p.length>=12)s++;if(/[a-z]/.test(p)&&/[A-Z]/.test(p))s++;if(/\d/.test(p)&&/[^A-Za-z0-9]/.test(p))s++;
+ if(!/[A-Za-z]/.test(p)||!/\d/.test(p))s=Math.min(s,1);
+ return p?Math.max(1,s):0;
+}
+function pwMsg(id,t,cls){var m=$(id);if(m){m.textContent=t||'';m.className='pf-msg'+(cls?' '+cls:'')}}
+async function changePw(e){
+ e.preventDefault();if(P.busy)return;
+ var cur=$('pw_cur').value,nw=$('pw_new').value,cf=$('pw_con').value,ok=true;
+ pwMsg('pw_cur_m');pwMsg('pw_con_m');
+ if(!cur){pwMsg('pw_cur_m','Masukkan password saat ini.','err');ok=false}
+ if(nw.length<8||!/[A-Za-z]/.test(nw)||!/\d/.test(nw)){pwMsg('pw_new_m','Minimal 8 karakter, mengandung huruf dan angka.','err');ok=false}
+ else if(nw===cur){pwMsg('pw_new_m','Password baru harus berbeda dari yang lama.','err');ok=false}
+ else pwMsg('pw_new_m','Minimal 8 karakter, mengandung huruf dan angka.','hint');
+ if(cf!==nw){pwMsg('pw_con_m','Konfirmasi password tidak sama.','err');ok=false}
+ if(!ok)return;
+ P.busy=true;var b=$('pw_btn');b.disabled=true;b.textContent='Memproses…';
+ var s=await sbClient.auth.signInWithPassword({email:P.user.email,password:cur});
+ if(s.error){P.busy=false;b.disabled=false;b.textContent='Ganti password';pwMsg('pw_cur_m','Password saat ini salah.','err');return}
+ var u=await sbClient.auth.updateUser({password:nw});
+ P.busy=false;b.disabled=false;b.textContent='Ganti password';
+ if(u.error){say('Gagal mengganti password: '+u.error.message,'danger');return}
+ $('pfPwForm').reset();$('pw_meter').setAttribute('data-l','0');say('Password berhasil diganti.');
+}
+
+/* ---------- verifikasi admin ---------- */
+async function loadVerify(){
+ var r=await sbClient.from('user_profiles').select('*').order('updated_at',{ascending:false});
+ if(r.error){console.error('Profil: gagal memuat daftar verifikasi',r.error);return}
+ P.verList=r.data||[];renderVerify();
+}
+function renderVerify(){
+ var box=$('pfVerify');if(!box)return;
+ var all=P.verList||[],pend=all.filter(function(x){return !x.verified&&(x.nip||x.position)});
+ var list=P.verFilter==='pending'?pend:all;
+ var rows=list.map(function(x){
+  return '<tr><td>'+esc(x.full_name||x.email)+'</td><td>'+esc(x.nip||'-')+'</td><td>'+esc(x.position||'-')+(x.unit?'<br><span class="muted" style="font-size:12px">'+esc(x.unit)+'</span>':'')+'</td><td>'+esc(x.phone||'-')+'</td><td>'+verBadge(x)+'</td><td>'+esc(fmtDate(x.updated_at))+'</td>'
+   +'<td>'+(x.verified?'<button class="btn" data-act="unverify" data-uid="'+esc(x.user_id)+'">Batalkan</button>':'<button class="btn primary" data-act="verify" data-uid="'+esc(x.user_id)+'">Verifikasi</button>')+'</td></tr>';
+ }).join('');
+ box.innerHTML='<div class="pf-sec-h"><div><h3>Verifikasi data personel</h3><p>Periksa data kepegawaian yang diisi atau diubah personel, lalu verifikasi bila sudah sesuai dokumen.</p></div>'
+  +'<div class="field" style="min-width:210px"><select id="pfVerFilter" aria-label="Filter"><option value="pending"'+(P.verFilter==='pending'?' selected':'')+'>Menunggu verifikasi ('+pend.length+')</option><option value="all"'+(P.verFilter==='all'?' selected':'')+'>Semua profil ('+all.length+')</option></select></div></div>'
+  +(rows?'<div class="table-wrap"><table class="table"><thead><tr><th>Nama</th><th>NIP</th><th>Jabatan / unit</th><th>No. HP</th><th>Status</th><th>Diperbarui</th><th>Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+   :'<p class="pf-empty">'+(P.verFilter==='pending'?'Tidak ada data yang menunggu verifikasi.':'Belum ada profil yang terisi.')+'</p>');
+}
+async function setVerified(uid,val){
+ var r=await sbClient.from('user_profiles').update({verified:val}).eq('user_id',uid).select().single();
+ if(r.error){say('Gagal memperbarui verifikasi: '+r.error.message,'danger');return}
+ P.verList=(P.verList||[]).map(function(x){return x.user_id===uid?r.data:x});
+ if(P.user&&uid===P.user.id){var keep=P.dirty?readForm():null;P.row=r.data;render(keep)}else renderVerify();
+ say(val?'Data personel diverifikasi.':'Verifikasi dibatalkan.');
+}
+
+/* ---------- penghubung ---------- */
+function openProfile(){var b=document.querySelector('.nav button[data-pf]');window.showPage('profil',b)}
+function bind(){
+ var sec=$('profil');if(!sec)return;
+ sec.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t)return;var a=t.getAttribute('data-act');
+  if(a==='pick'){var f=$('pfFile');if(f)f.click()}
+  else if(a==='removePhoto')removePhoto();
+  else if(a==='reset'){render();say('Perubahan dibatalkan.')}
+  else if(a==='focus'){var k=t.getAttribute('data-k');if(k==='photo'){var f2=$('pfFile');if(f2)f2.click();return}var el=$('pf_'+k);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true})}}
+  else if(a==='verify')setVerified(t.getAttribute('data-uid'),true);
+  else if(a==='unverify')setVerified(t.getAttribute('data-uid'),false);
+ });
+ sec.addEventListener('input',function(e){
+  onFormInput(e);
+  if(e.target.id==='pw_new'){var l=strength(e.target.value);$('pw_meter').setAttribute('data-l',String(l))}
+ });
+ sec.addEventListener('change',function(e){
+  if(e.target.id==='pfFile')onPick(e);
+  else if(e.target.id==='pfVerFilter'){P.verFilter=e.target.value;renderVerify()}
+  else if(e.target.id==='pw_show'){['pw_cur','pw_new','pw_con'].forEach(function(i){$(i).type=e.target.checked?'text':'password'})}
+  else onFormInput(e);
+ });
+ sec.addEventListener('focusout',onFormBlur);
+ sec.addEventListener('submit',function(e){
+  if(e.target.id==='pfForm')save(e);else if(e.target.id==='pfPwForm')changePw(e);
+ });
+ var av=$('userAvatar'),nm=$('userName');
+ if(av){av.setAttribute('role','button');av.setAttribute('tabindex','0');av.setAttribute('aria-label','Buka profil saya');av.title='Profil saya';
+  av.addEventListener('click',openProfile);av.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openProfile()}})}
+ if(nm&&nm.parentElement)nm.parentElement.addEventListener('click',openProfile);
+ window.addEventListener('beforeunload',function(e){if(P.dirty){e.preventDefault();e.returnValue=''}});
+ var _sp=window.showPage;
+ if(typeof _sp==='function')window.showPage=function(id,btn){
+  var cur=document.querySelector('.page.active');
+  if(cur&&cur.id==='profil'&&id!=='profil'&&P.dirty&&!window.confirm('Perubahan profil belum disimpan. Tinggalkan halaman ini?'))return;
+  return _sp.apply(this,arguments);
+ };
+}
+window.initProfile=function(){P.loaded=false;P.nudged=false;render();load()};
+window.resetProfile=function(){
+ clearInterval(P.timer);P.user=null;P.row=null;P.saved={};P.loaded=false;P.missing=false;P.photoUrl='';P.dirty=false;P.verList=null;
+ var a=$('userAvatar');if(a){a.style.backgroundImage='';a.classList.remove('has-photo')}
+ var s=$('pfBody');if(s)s.innerHTML='';
+};
+bind();
 })();
 </script>
 </body>
