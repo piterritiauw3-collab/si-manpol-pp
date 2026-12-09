@@ -2834,7 +2834,7 @@ function mapped(row){return S.items.find(function(i){return i.kind==='kegiatan'&
 
 /* ---------- tampilan ---------- */
 function status(r){var n=rhkItems(r.id).length;if(!n)return ['none','Belum ada bukti'];if(!r.drive_link)return ['mid','Bukti ada · belum ada link Drive'];return ['ok','Siap diisi ke MyASN']}
-function tags(row){var t=[];if(row.spt.length)t.push('SPT');if(row.report.length)t.push('Laporan');if(row.photos.length)t.push(row.photos.length+' foto');return '<span class="skp-tags">'+(t.length?t.map(function(x){return '<i>'+x+'</i>'}).join(''):'<i class="no">Belum ada berkas</i>')+'</span>'}
+function tags(row){var t=[];if(row.spt.length)t.push('SPT');if(row.report.length)t.push('Laporan');return '<span class="skp-tags">'+(t.length?t.map(function(x){return '<i>'+x+'</i>'}).join(''):'<i class="no">Belum ada berkas</i>')+'</span>'}
 
 function render(){
   var root=$('skpRoot');if(!root)return;
@@ -2946,12 +2946,12 @@ function rowsOf(rhk){
 function uraianText(rhk){
   var rows=rowsOf(rhk),n=rows.length;if(!n)return 'Belum ada kegiatan yang dimasukkan ke RHK ini.';
   var tg=+rhk.target||0,locs=[],spts=[],lap=0,fot=0;
-  rows.forEach(function(r){if(r.loc&&locs.indexOf(r.loc)<0)locs.push(r.loc);r.spt.forEach(function(x){if(x.no&&spts.indexOf(x.no)<0)spts.push(x.no)});lap+=r.report.length;fot+=r.photos.length});
+  rows.forEach(function(r){if(r.loc&&locs.indexOf(r.loc)<0)locs.push(r.loc);r.spt.forEach(function(x){if(x.no&&spts.indexOf(x.no)<0)spts.push(x.no)});lap+=r.report.length});
   var dts=rows.map(function(r){return r.date}).filter(Boolean),first=dts[0],last=dts[dts.length-1],unit=rhk.unit||'kegiatan';
   var t='Pada '+qLabel()+', saya melaksanakan '+n+' '+unit+' '+rhk.name.replace(/\s+$/,'').replace(/^melaksanakan\s+/i,'').replace(/^./,function(c){return c.toLowerCase()})+(tg?', dari target '+tg+' '+unit+' (capaian '+Math.round(n/tg*100)+'%)':'')+'.';
   if(first)t+=' Pelaksanaan berlangsung pada '+fmtL(first)+(last&&last!==first?' sampai '+fmtL(last):'')+(locs.length?', antara lain di '+locs.slice(0,3).join(', ')+(locs.length>3?' dan '+(locs.length-3)+' lokasi lainnya':''):'')+'.';
   if(spts.length)t+=' Pelaksanaan didasarkan pada SPT Nomor '+spts.slice(0,5).join(', ')+(spts.length>5?' dan '+(spts.length-5)+' SPT lainnya':'')+'.';
-  if(lap||fot)t+=' Hasilnya dilaporkan'+(lap?' dalam '+lap+' laporan kegiatan':'')+(fot?(lap?' disertai ':' dengan ')+fot+' foto dokumentasi':'')+'.';
+  if(lap)t+=' Hasilnya dilaporkan dalam '+lap+' laporan kegiatan yang dilengkapi dokumentasi foto.';
   t+=' Seluruh bukti dukung tersedia pada link Google Drive terlampir.\n\nDaftar kegiatan:\n'+rows.map(function(r,i){return (i+1)+'. '+fmtL(r.date)+' – '+r.title+(r.loc?' ('+r.loc+')':'')}).join('\n');
   return t;
 }
@@ -2981,14 +2981,11 @@ async function gather(rhk,prog){
     };
     for(var a=0;a<r.spt.length;a++)await addDoc('spt',r.spt[a]);
     for(var b=0;b<r.report.length;b++)await addDoc('report',r.report[b]);
-    for(var c=0;c<Math.min(r.photos.length,20);c++){
-      try{files.push({dir:base,name:'Foto_'+pad(c+1)+'.jpg',blob:await fetchBlob(r.photos[c].image)})}catch(e){missing++}
-    }
-    if(r.photos.length)csv.push([i+1,r.date,r.title,'Foto',r.photos.length+' foto',''].join(';'));
+    /* foto dokumentasi tidak dikirim terpisah: sudah ada di dalam file laporan kegiatan */
     if(r.manual){
       try{var u2=await window.__signedUrl(r.manual.file_path);files.push({dir:base,name:'Bukti_'+safe(r.manual.file_name||'berkas'),blob:await fetchBlob(u2)});csv.push([i+1,r.date,r.title,'Bukti sendiri',r.manual.file_name,''].join(';'))}catch(e){missing++;csv.push([i+1,r.date,r.title,'Bukti sendiri',r.manual.file_name,'GAGAL: '+e.message].join(';'))}
     }
-    if(!r.spt.length&&!r.report.length&&!r.photos.length&&!r.manual)csv.push([i+1,r.date,r.title,'-','-','Tidak ada SPT/laporan/foto tercatat untuk kegiatan ini'].join(';'));
+    if(!r.spt.length&&!r.report.length&&!r.manual)csv.push([i+1,r.date,r.title,'-','-','Tidak ada SPT/laporan tercatat untuk kegiatan ini'].join(';'));
   }
   files.push({dir:'',name:'00_Daftar_Bukti.csv',blob:new Blob(['﻿'+csv.join('\r\n')],{type:'text/csv'})});
   files.push({dir:'',name:'00_Uraian_Realisasi.txt',blob:new Blob([uraianText(rhk)],{type:'text/plain'})});
