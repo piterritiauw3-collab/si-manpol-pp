@@ -2728,7 +2728,7 @@ async function load(){
     var r=await sbClient.from('skp_rhk').select('*').eq('user_email',S.email).order('sort',{ascending:true}).order('created_at',{ascending:true});
     var it=await sbClient.from('skp_items').select('*').eq('user_email',S.email);
     if(r.error||it.error){S.missing=true;S.loaded=true;return}
-    S.rhk=r.data||[];S.items=it.data||[];S.loaded=true;
+    S.rhk=r.data||[];S.items=it.data||[];try{S.sig=window.__ttd?await window.__ttd.mySig.get(S.email):null}catch(e){S.sig=null}S.loaded=true;
   }catch(e){S.missing=true;S.loaded=true;console.warn('SKP:',e)}
   finally{S.loading=false}
 }
@@ -2850,7 +2850,7 @@ function render(){
   var yrs=[];for(var y=new Date().getFullYear()+1;y>=new Date().getFullYear()-3;y--)yrs.push(y);
   var h='<div class="skp-bar"><select class="skp-year" id="skpYear">'+yrs.map(function(y){return '<option'+(y===S.year?' selected':'')+'>'+y+'</option>'}).join('')+'</select>'+
     '<div class="skp-seg">'+[1,2,3,4].map(function(q){return '<button type="button" data-a="q" data-q="'+q+'" class="'+(q===S.q?'on':'')+'">TW '+ROM[q-1]+'</button>'}).join('')+'</div>'+
-    '<div class="skp-who">Pegawai: <b>'+esc(S.profile.personnel_name)+'</b><button type="button" data-a="changeWho">Ubah</button></div></div>'+
+    '<div class="skp-who">Pegawai: <b>'+esc(S.profile.personnel_name)+'</b><button type="button" data-a="changeWho">Ubah</button><button type="button" data-a="mySig" title="Tanda tangan Anda untuk laporan di paket bukti SKP">'+(S.sig?'TTD saya ✓':'Atur TTD')+'</button></div></div>'+
     '<div class="skp-sum"><span><b>'+rh.length+'</b> RHK</span><span><b>'+rows.length+'</b> kegiatan terkumpul</span><span><b>'+(mappedN+manualN)+'</b> sudah dipetakan</span><span'+(un?' class="warn"':'')+'><b>'+un+'</b> belum dipetakan</span></div>';
   h+=driveCard();
   /* RHK */
@@ -2965,17 +2965,31 @@ function openUraian(id){
 async function fetchBlob(url){var r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);return r.blob()}
 function extOf(n,d){var m=String(n||'').match(/\.([a-zA-Z0-9]{2,5})$/);return m?m[1].toLowerCase():d}
 function pad(n){return ('0'+n).slice(-2)}
+function ownerInfo(){
+  if(!S.sig||!S.profile||!S.profile.personnel_name)return null;
+  var nm=S.profile.personnel_name,p=((window.__db||{}).personnel||[]).find(function(x){return norm(x.name)===norm(nm)});
+  return {name:nm,nip:(p&&p.nip)||'',image:S.sig};
+}
+function ttdMsg(g){return g.ttdOk?' Nama, NIP, dan TTD Anda tersisip pada '+g.ttdOk+' laporan.':(g.ttdSkip?' TTD anggota belum bisa disisipkan (lihat 00_Daftar_Bukti.csv).':(!S.sig&&g.reports?' Tip: atur "TTD saya" agar nama, NIP, dan TTD Anda tersisip otomatis.':''))}
 async function gather(rhk,prog){
-  var rows=rowsOf(rhk),csv=['No;Tanggal;Kegiatan;Jenis;Berkas;Keterangan'],files=[],missing=0;
+  var rows=rowsOf(rhk),csv=['No;Tanggal;Kegiatan;Jenis;Berkas;Keterangan'],files=[],missing=0,OWN=ownerInfo(),pc=0,pf=0,rc=0;
+  async function pers(type,blob,name){
+    if(type!=='report')return {blob:blob,note:''};
+    rc++;
+    if(!OWN||!window.__ttd)return {blob:blob,note:''};
+    var o=await window.__ttd.personalizeFile(blob,name,OWN);
+    if(o.ok)pc++;else if(o.note)pf++;
+    return {blob:o.blob,note:o.note?' - '+o.note:''};
+  }
   for(var i=0;i<rows.length;i++){
     var r=rows[i],base=pad(i+1)+'_'+(r.date||'tanpa-tanggal')+'_'+safe(r.title).slice(0,40);
     if(prog)prog('Mengumpulkan bukti '+(i+1)+' dari '+rows.length+'…');
     var addDoc=async function(type,x){
       var label=type==='spt'?'SPT':'Laporan',nm=label+'_'+safe(x.no);
       try{
-        if(x.file_path){var url=await window.__signedUrl(x.file_path);files.push({dir:base,name:nm+'.'+extOf(x.file_name||x.file_path,'pdf'),blob:await fetchBlob(url)});csv.push([i+1,r.date,r.title,label,nm,'berkas terunggah'].join(';'));return}
+        if(x.file_path){var url=await window.__signedUrl(x.file_path),fnm=nm+'.'+extOf(x.file_name||x.file_path,'pdf'),pz=await pers(type,await fetchBlob(url),fnm);files.push({dir:base,name:fnm,blob:pz.blob});csv.push([i+1,r.date,r.title,label,nm,'berkas terunggah'+pz.note].join(';'));return}
         var g=window.__genDoc?await window.__genDoc(type,x):null;
-        if(g){files.push({dir:base,name:g.name,blob:g.blob});csv.push([i+1,r.date,r.title,label,g.name,'dibuat dari template'].join(';'))}
+        if(g){var pz2=await pers(type,g.blob,g.name);files.push({dir:base,name:g.name,blob:pz2.blob});csv.push([i+1,r.date,r.title,label,g.name,'dibuat dari template'+pz2.note].join(';'))}
         else{missing++;csv.push([i+1,r.date,r.title,label,nm,'BELUM ADA BERKAS: upload dokumen atau template belum tersedia'].join(';'))}
       }catch(e){missing++;csv.push([i+1,r.date,r.title,label,nm,'GAGAL: '+e.message].join(';'))}
     };
@@ -2989,7 +3003,7 @@ async function gather(rhk,prog){
   }
   files.push({dir:'',name:'00_Daftar_Bukti.csv',blob:new Blob(['﻿'+csv.join('\r\n')],{type:'text/csv'})});
   files.push({dir:'',name:'00_Uraian_Realisasi.txt',blob:new Blob([uraianText(rhk)],{type:'text/plain'})});
-  return {rows:rows,files:files,missing:missing};
+  return {rows:rows,files:files,missing:missing,ttdOk:pc,ttdSkip:pf,reports:rc};
 }
 
 /* ---------- paket bukti (.zip) ---------- */
@@ -3003,7 +3017,7 @@ async function paket(id){
   g.files.forEach(function(f){(f.dir?root.folder(f.dir):root).file(f.name,f.blob)});
   var blob=await zip.generateAsync({type:'blob'}),u=URL.createObjectURL(blob),el=document.createElement('a');
   el.href=u;el.download='SKP_TW'+ROM[S.q-1]+'_'+S.year+'_RHK'+no+'_'+safe(S.profile.personnel_name).slice(0,30)+'.zip';document.body.appendChild(el);el.click();el.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
-  toastS('Paket diunduh ('+(g.files.length-2)+' berkas'+(g.missing?', '+g.missing+' belum ada berkasnya – lihat 00_Daftar_Bukti.csv':'')+').',g.missing?'danger':undefined);
+  toastS('Paket diunduh ('+(g.files.length-2)+' berkas'+(g.missing?', '+g.missing+' belum ada berkasnya – lihat 00_Daftar_Bukti.csv':'')+').'+ttdMsg(g),g.missing?'danger':undefined);
 }
 
 /* ---------- Google Drive ---------- */
@@ -3105,7 +3119,7 @@ async function toDrive(id,btn){
     if(u.error)u=await sbClient.from('skp_rhk').update({drive_link:link}).eq('id',id).select().single();
     if(!u.error)S.rhk[S.rhk.findIndex(function(x){return x.id===id})]=Object.assign({},rhk,u.data,{drive_folder_id:folder});
     render();
-    modal(head('Berhasil dikirim ke Drive')+'<p style="margin:0 0 6px;color:var(--text)"><b>'+done+' berkas</b> terunggah ke folder <b>SKP '+S.year+' / Triwulan '+ROM[S.q-1]+' / RHK '+no+'</b>.'+(g.missing?' <span style="color:#fbbf24">'+g.missing+' dokumen belum punya berkas (lihat 00_Daftar_Bukti.csv di folder).</span>':'')+'</p>'+(note?'<p style="color:#fbbf24;font-size:13px">'+esc(note)+'</p>':'')+
+    modal(head('Berhasil dikirim ke Drive')+'<p style="margin:0 0 6px;color:var(--text)"><b>'+done+' berkas</b> terunggah ke folder <b>SKP '+S.year+' / Triwulan '+ROM[S.q-1]+' / RHK '+no+'</b>.'+esc(ttdMsg(g))+(g.missing?' <span style="color:#fbbf24">'+g.missing+' dokumen belum punya berkas (lihat 00_Daftar_Bukti.csv di folder).</span>':'')+'</p>'+(note?'<p style="color:#fbbf24;font-size:13px">'+esc(note)+'</p>':'')+
       '<div class="field" style="margin-top:12px"><label>Link folder (sudah tersimpan di RHK)</label><input id="dv_l" readonly value="'+esc(link)+'"></div><p style="margin:0;color:var(--muted);font-size:12.5px">Salin link ini ke kolom bukti dukung di MyASN.</p><div class="form-actions"><button class="btn" type="button" onclick="closeModal(\'skpModal\')">Tutup</button><button class="btn" type="button" id="dv_cp">Salin link</button><button class="btn primary" type="button" id="dv_op">Buka di Drive</button></div>');
     $('dv_cp').onclick=async function(){try{await navigator.clipboard.writeText(link)}catch(e){$('dv_l').select();document.execCommand('copy')}toastS('Link disalin.')};
     $('dv_op').onclick=function(){window.open(link,'_blank','noopener')};
@@ -3128,6 +3142,7 @@ document.addEventListener('click',async function(e){
   if(a==='q'){S.q=+el.getAttribute('data-q');S.picked={};render()}
   else if(a==='saveWho'){var v=$('skpWho').value;if(!v){toastS('Pilih nama Anda dulu.','danger');return}var r=await sbClient.from('skp_profile').upsert({user_email:S.email,personnel_name:v,updated_at:new Date().toISOString()}).select().single();if(r.error){toastS('Gagal menyimpan: '+r.error.message,'danger');return}S.profile=r.data;render();toastS('Akun ditautkan ke '+v+'.')}
   else if(a==='changeWho'){S.profile=null;render()}
+  else if(a==='mySig'){if(window.__ttd)window.__ttd.openMine(S.email,async function(){try{S.sig=await window.__ttd.mySig.get(S.email)}catch(e){}render()})}
   else if(a==='addRhk')rhkForm(null);
   else if(a==='editRhk')rhkForm(S.rhk.find(function(x){return x.id===id}));
   else if(a==='delRhk'){var r2=S.rhk.find(function(x){return x.id===id});if(r2&&confirm('Hapus RHK "'+r2.name+'"? Pemetaan kegiatan di RHK ini ikut terhapus (data kegiatan tidak terhapus).')){var d=await sbClient.from('skp_rhk').delete().eq('id',id);if(d.error){toastS('Gagal menghapus: '+d.error.message,'danger');return}S.rhk=S.rhk.filter(function(x){return x.id!==id});S.items=S.items.filter(function(x){return x.rhk_id!==id});render();toastS('RHK dihapus.')}}
@@ -4164,10 +4179,10 @@ document.addEventListener('click',function(e){var c=e.target.closest&&e.target.c
 .ttd-note{margin:0 0 14px;padding:11px 14px;border-radius:10px;border:1px solid var(--border-2);font-size:12.5px;line-height:1.55}
 .ttd-note.warn{border-color:#e2b34a;background:rgba(226,179,74,.12)}
 .ttd-note code{font-size:12px}
-#ttdModal .ttd-prev{height:150px;border-radius:10px;border:1px dashed var(--border-2);display:flex;align-items:center;justify-content:center;padding:8px;margin-top:10px;
+#ttdModal .ttd-prev,#mySigModal .ttd-prev{height:150px;border-radius:10px;border:1px dashed var(--border-2);display:flex;align-items:center;justify-content:center;padding:8px;margin-top:10px;
  background:#fff;color:#667}
-#ttdModal .ttd-prev img{max-width:100%;max-height:100%;object-fit:contain}
-#ttdModal .chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px}
+#ttdModal .ttd-prev img,#mySigModal .ttd-prev img{max-width:100%;max-height:100%;object-fit:contain}
+#ttdModal .chk,#mySigModal .chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px}
 .wa-paper .wa-gap.wa-hassig{display:flex;align-items:flex-end;justify-content:flex-start}
 .wa-paper .wa-gap.wa-hassig img{height:70px;max-width:190px;object-fit:contain;margin:0 0 -4px 6px}
 </style>
@@ -4377,7 +4392,7 @@ function hasSigAbove(p){
   while(q&&k<2){if(q.localName==='p'&&q.getElementsByTagNameNS(WP,'docPr').length){var d=q.getElementsByTagNameNS(WP,'docPr')[0];if(/^TTD/.test(d.getAttribute('name')||''))return true}q=prevEl(q);k++}
   return false;
 }
-function sigParagraph(doc,namePara,rid,n,wEmu,hEmu){
+function sigParagraph(doc,namePara,rid,n,wEmu,hEmu,idNum){
   var ind=null,jc=null,pPr=null,i,kids=namePara.childNodes;
   for(i=0;i<kids.length;i++){if(kids[i].localName==='pPr'&&kids[i].namespaceURI===W)pPr=kids[i]}
   if(pPr){
@@ -4385,7 +4400,7 @@ function sigParagraph(doc,namePara,rid,n,wEmu,hEmu){
   }
   var ser=new XMLSerializer();
   var xml='<w:p xmlns:w="'+W+'" xmlns:r="'+R+'" xmlns:wp="'+WP+'" xmlns:a="'+A+'" xmlns:pic="'+PIC+'"><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'+
-   (ind?ser.serializeToString(ind):'')+(jc?ser.serializeToString(jc):'')+'</w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+wEmu+'" cy="'+hEmu+'"/><wp:docPr id="'+(9100+n)+'" name="TTD '+n+'"/>'+
+   (ind?ser.serializeToString(ind):'')+(jc?ser.serializeToString(jc):'')+'</w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+wEmu+'" cy="'+hEmu+'"/><wp:docPr id="'+(idNum||(9100+n))+'" name="TTD '+n+'"/>'+
    '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="'+PIC+'"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="ttd'+n+'.png"/><pic:cNvPicPr/></pic:nvPicPr>'+
    '<pic:blipFill><a:blip r:embed="'+rid+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+wEmu+'" cy="'+hEmu+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
   var node=new DOMParser().parseFromString(xml,'application/xml').documentElement;
@@ -4420,28 +4435,29 @@ function findNameParas(paras,entry){
   }
   return hits.sort(function(a,b){return a-b});
 }
-async function stampDocx(blob){
+async function stampDocx(blob,ents){
   window.__ttd.note='';
   try{
-    await load();if(!cache.length||!window.JSZip)return blob;
+    if(!ents)await load();var LIB=ents||cache;if(!LIB.length||!window.JSZip)return blob;
     var zip=await window.JSZip.loadAsync(await blob.arrayBuffer()),f=zip.file('word/document.xml');if(!f)return blob;
     var doc=new DOMParser().parseFromString(await f.async('string'),'application/xml');
     if(doc.getElementsByTagName('parsererror').length)return blob;
     var all=Array.prototype.slice.call(doc.getElementsByTagNameNS(W,'p')).map(function(p){return {el:p,text:ptext(p)}});
     var rels=zip.file('word/_rels/document.xml.rels'),relXml=rels?await rels.async('string'):null,ct=zip.file('[Content_Types].xml');
     if(!relXml||!ct)return blob;
-    var n=0,names=[],addRels='';
-    for(var ci=0;ci<cache.length;ci++){
-      var s=cache[ci],hits=findNameParas(all,s);
+    var n=0,names=[],addRels='',uid=Date.now().toString(36)+Math.random().toString(36).slice(2,5),maxId=0;
+    [].slice.call(doc.getElementsByTagNameNS(WP,'docPr')).forEach(function(d){maxId=Math.max(maxId,parseInt(d.getAttribute('id'),10)||0)});
+    for(var ci=0;ci<LIB.length;ci++){
+      var s=LIB[ci],hits=findNameParas(all,s);
       for(var hi=0;hi<hits.length;hi++){
         var np=all[hits[hi]].el;if(hasSigAbove(np)||!np.parentNode)continue;
         n++;
         var sz=pngSize(s.image),hEmu=648000,wEmu=Math.round(hEmu*sz[0]/Math.max(1,sz[1]));
         if(wEmu>1800000){wEmu=1800000;hEmu=Math.round(wEmu*sz[1]/Math.max(1,sz[0]))}
-        var rid='rIdTtd'+n;
-        zip.file('word/media/ttd_'+n+'.png',dataToU8(s.image));
-        addRels+='<Relationship Id="'+rid+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/ttd_'+n+'.png"/>';
-        var para=sigParagraph(doc,np,rid,n,wEmu,hEmu);
+        var rid='rIdTtd'+uid+'n'+n;
+        zip.file('word/media/ttd_'+uid+'_'+n+'.png',dataToU8(s.image));
+        addRels+='<Relationship Id="'+rid+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/ttd_'+uid+'_'+n+'.png"/>';
+        var para=sigParagraph(doc,np,rid,n,wEmu,hEmu,maxId+n);
         var up=prevEl(np),removed=0;
         while(up&&removed<3&&isBlank(up)){var nx=prevEl(up);up.parentNode.removeChild(up);up=nx;removed++}
         if(removed===0)trimSpacingBefore(np,1000);
@@ -4516,16 +4532,16 @@ function findPdfPlacements(lines,entry){
   }
   return res.sort(function(a,b){return a-b});
 }
-async function stampPdf(file){
+async function stampPdf(file,ents){
   window.__ttd.note='';
   try{
-    await load();if(!cache.length)return file;
+    if(!ents)await load();var LIB=ents||cache;if(!LIB.length)return file;
     var buf=new Uint8Array(await file.arrayBuffer()),pdfjs=await getPdfJs(),pdf=await pdfjs.getDocument({data:buf.slice()}).promise;
     var plan=[],names=[];
     for(var p=1;p<=pdf.numPages;p++){
       var page=await pdf.getPage(p);if(page.rotate)continue;
       var lines=groupLines((await page.getTextContent()).items);
-      cache.forEach(function(s){
+      LIB.forEach(function(s){
         findPdfPlacements(lines,s).forEach(function(k){
           var L=lines[k],above=lines[k-1],room=above?(above.y-L.y-13):60,h=Math.max(34,Math.min(60,room+6));
           var sz=pngSize(s.image),w=h*sz[0]/Math.max(1,sz[1]);if(w>150){w=150;h=w*sz[1]/Math.max(1,sz[0])}
@@ -4554,7 +4570,152 @@ async function stampFile(file){
   window.__ttd.note='TTD otomatis hanya untuk file Word (.docx) dan PDF.';return file;
 }
 
-window.__ttd={load:load,find:find,stampDocx:stampDocx,stampFile:stampFile,note:'',pngSize:pngSize,dataToU8:dataToU8,list:function(){return cache},_process:processImage,_save:saveEntry,_mode:function(){return mode}};
+
+/* ---------- TTD anggota (khusus paket bukti SKP) ---------- */
+var MS='member_signatures',MSK='skp_sig_v1_',msMode='server';
+function lowEmail(e){return String(e||'').trim().toLowerCase()}
+var mySig={
+  get:async function(email){
+    email=lowEmail(email);if(!email)return null;
+    var c=sb();
+    if(c){try{var r=await c.from(MS).select('image').eq('user_email',email).maybeSingle();if(!r.error){msMode='server';return (r.data&&r.data.image)||null}}catch(e){}}
+    msMode='local';try{return localStorage.getItem(MSK+email)||null}catch(e){return null}
+  },
+  set:async function(email,image){
+    email=lowEmail(email);var c=sb();
+    if(msMode==='server'&&c){
+      var r=await c.from(MS).upsert({user_email:email,image:image,updated_at:new Date().toISOString()},{onConflict:'user_email'});
+      if(!r.error)return;msMode='local';
+    }
+    try{localStorage.setItem(MSK+email,image)}catch(e){throw new Error('Penyimpanan browser penuh.')}
+  },
+  del:async function(email){
+    email=lowEmail(email);var c=sb();
+    if(msMode==='server'&&c){var r=await c.from(MS).delete().eq('user_email',email);if(r.error)throw new Error(r.error.message);return}
+    try{localStorage.removeItem(MSK+email)}catch(e){}
+  },
+  mode:function(){return msMode}
+};
+function openMine(email,done){
+  var m=$('mySigModal');
+  if(!m){m=document.createElement('div');m.id='mySigModal';m.className='modal';document.body.appendChild(m);m.addEventListener('mousedown',function(e){if(e.target===m&&!busy)closeModal('mySigModal')})}
+  var st={image:null,raw:null,had:false};
+  m.innerHTML='<div class="modal-box" style="width:min(520px,100%)"><div class="modal-head"><h2>TTD saya</h2><button class="close" type="button" onclick="closeModal(\'mySigModal\')">×</button></div>'+
+   '<p style="margin:4px 0 0;font-size:13px;line-height:1.55;opacity:.85">Tanda tangan ini hanya dipakai untuk menempelkan nama, NIP, dan TTD Anda pada laporan di <b>paket bukti SKP</b>. Di fitur Laporan dan Arsip, format laporan tetap hanya memuat TTD pimpinan.</p>'+
+   '<label class="upload slim" for="ms_file" style="margin-top:12px"><b id="ms_fn">Pilih gambar tanda tangan</b><small>JPG atau PNG. Foto di kertas putih pun bisa.</small></label><input type="file" id="ms_file" accept="image/png,image/jpeg,image/webp" hidden>'+
+   '<label class="chk"><input type="checkbox" id="ms_bg" checked> Hapus latar putih otomatis</label>'+
+   '<div class="ttd-prev" id="ms_prev">Memuat…</div><p id="ms_note" style="margin:8px 0 0;font-size:12px;opacity:.75"></p>'+
+   '<div class="form-actions"><button class="btn danger" type="button" id="ms_del" style="margin-right:auto;display:none">Hapus TTD</button><button class="btn" type="button" onclick="closeModal(\'mySigModal\')">Tutup</button><button class="btn primary" type="button" id="ms_save">Simpan</button></div></div>';
+  var prev=$('ms_prev');
+  mySig.get(email).then(function(cur){
+    st.had=!!cur;st.image=cur;prev.innerHTML=cur?'<img src="'+cur+'" alt="">':'Belum ada TTD';
+    $('ms_del').style.display=cur?'':'none';
+    if(msMode==='local')$('ms_note').textContent='Tersimpan di browser ini saja. Jalankan supabase_bidang_1_struktur.sql agar tersimpan di server.';
+  });
+  async function redo(){if(!st.raw)return;try{var r=await processImage(st.raw,$('ms_bg').checked);st.image=r.url;prev.innerHTML='<img src="'+r.url+'" alt="">'}catch(e){T(e.message,'danger')}}
+  $('ms_file').onchange=async function(){
+    var f=this.files[0];if(!f)return;
+    if(!/^image\//.test(f.type)){T('Pilih file gambar (JPG atau PNG).','danger');return}
+    if(f.size>8*1024*1024){T('Ukuran gambar maksimal 8 MB.','danger');return}
+    st.raw=f;$('ms_fn').textContent=f.name;
+    try{var pr=await processImage(f,false);$('ms_bg').checked=!pr.hasAlpha}catch(e){}
+    await redo();
+  };
+  $('ms_bg').onchange=redo;
+  $('ms_save').onclick=async function(){
+    if(busy)return;if(!st.raw){T('Pilih gambar tanda tangan dulu.','danger');return}
+    busy=true;this.disabled=true;this.textContent='Menyimpan…';
+    try{await mySig.set(email,st.image);closeModal('mySigModal');T('TTD Anda tersimpan.');if(done)done()}
+    catch(e){T('Gagal menyimpan: '+e.message,'danger');this.disabled=false;this.textContent='Simpan'}
+    busy=false;
+  };
+  $('ms_del').onclick=async function(){
+    if(!confirm('Hapus TTD Anda?'))return;
+    try{await mySig.del(email);closeModal('mySigModal');T('TTD Anda dihapus.');if(done)done()}catch(e){T('Gagal menghapus: '+e.message,'danger')}
+  };
+  openModal('mySigModal');
+}
+/* cari blok "nama + NIP" pada dokumen Word */
+function setParaText(p,text){
+  var runs=[].slice.call(p.getElementsByTagNameNS(W,'r')).filter(function(r){return r.getElementsByTagNameNS(W,'t').length}),i;
+  if(!runs.length)return false;
+  var t=runs[0].getElementsByTagNameNS(W,'t')[0];
+  t.textContent=text;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
+  var extra=runs[0].getElementsByTagNameNS(W,'t');for(i=extra.length-1;i>0;i--)extra[i].parentNode.removeChild(extra[i]);
+  for(i=1;i<runs.length;i++)runs[i].parentNode.removeChild(runs[i]);
+  return true;
+}
+function ctxAbove(el){
+  var out=[],n=prevEl(el),k=0;
+  while(n&&k<8&&out.length<5){if(n.localName==='p'){var t=ptext(n).trim();if(t)out.push(t)}n=prevEl(n);k++}
+  return out.join(' | ');
+}
+function findSignBlocks(paras){
+  var blocks=[],i,j;
+  for(i=0;i<paras.length;i++){
+    var nt=paras[i].text;if(!/^\s*NIP\b/i.test(nt)||digits(nt).length<10)continue;
+    for(j=i-1;j>=0&&j>=i-3;j--){
+      var t=paras[j].text.trim();if(!t)continue;
+      if(paras[j].el.parentNode===paras[i].el.parentNode&&t.length<=90&&digits(t).length<6&&!/^\s*NIP\b/i.test(t))blocks.push({n:j,i:i,name:t,nip:nt,ctx:ctxAbove(paras[j].el)});
+      break;
+    }
+  }
+  return blocks;
+}
+async function personalizeDocx(blob,ent){
+  var out={blob:blob,note:'',ok:false};
+  try{
+    await load();
+    if(!window.JSZip){out.note='pustaka ZIP belum termuat';return out}
+    var zip=await window.JSZip.loadAsync(await blob.arrayBuffer()),f=zip.file('word/document.xml');
+    if(!f){out.note='dokumen Word tidak dapat dibaca';return out}
+    var doc=new DOMParser().parseFromString(await f.async('string'),'application/xml');
+    if(doc.getElementsByTagName('parsererror').length){out.note='dokumen Word tidak dapat dibaca';return out}
+    var paras=[].slice.call(doc.getElementsByTagNameNS(W,'p')).map(function(p){return {el:p,text:ptext(p)}});
+    var blocks=findSignBlocks(paras);
+    blocks.forEach(function(b){
+      b.pimpinan=!!find(b.name,b.nip)||(/mengetahui|menyetujui|kepala\s+(bidang|satuan|seksi|dinas|badan)|sekretaris|plt\.?\s+kepala|pimpinan/i.test(b.ctx)&&!/melaksanakan tugas|pelaksana/i.test(b.ctx));
+      b.owner=sameName(b.name,ent.name)||(digits(b.nip)===digits(ent.nip));
+    });
+    var mine=blocks.filter(function(b){return b.owner})[0],target=mine||blocks.filter(function(b){return !b.pimpinan})[0];
+    if(!target){out.note='blok tanda tangan pelaksana tidak ditemukan';return out}
+    var rewrote=false;
+    if(!mine){
+      var nm=paras[target.n],np=paras[target.i],oldName=nm.text.trim(),head=ent.name.split(',')[0],tail=ent.name.slice(head.length);
+      var newName=(oldName.split(',')[0]===oldName.split(',')[0].toUpperCase()?head.toUpperCase():head)+tail;
+      var pre=(np.text.match(/^(\s*NIP\.?\s*)/i)||['','NIP. '])[1];
+      if(!setParaText(nm.el,newName)||!setParaText(np.el,pre+fmtNip(ent.nip))){out.note='nama/NIP pada dokumen tidak dapat diganti';return out}
+      var up=prevEl(nm.el),k=0;
+      while(up&&k<2){var nx=prevEl(up);if(up.localName==='p'&&up.getElementsByTagNameNS(WP,'docPr').length&&/^TTD/.test(up.getElementsByTagNameNS(WP,'docPr')[0].getAttribute('name')||'')){up.parentNode.removeChild(up)}up=nx;k++}
+      rewrote=true;
+    }
+    var xml=new XMLSerializer().serializeToString(doc);
+    if(xml.indexOf('<?xml')!==0)xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+xml;
+    zip.file('word/document.xml',xml);
+    var mid=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
+    var res=await stampDocx(mid,[ent]);
+    if(res===mid&&!window.__ttd.note){out.note='TTD anggota gagal ditempel';return out}
+    if(/^TTD /.test(window.__ttd.note||'')){out.blob=res;out.ok=true;out.note=rewrote?'nama, NIP, dan TTD anggota disisipkan':'TTD anggota ditempel'}
+    else out.note=window.__ttd.note||'TTD anggota gagal ditempel';
+    return out;
+  }catch(e){console.warn('Personalisasi laporan gagal:',e);out.note='gagal menyisipkan TTD anggota';return out}
+}
+async function personalizeFile(blob,name,owner){
+  var out={blob:blob,note:'',ok:false},n=String(name||'');
+  if(!owner||!owner.image||!owner.name){out.note='';return out}
+  if(digits(owner.nip).length<10){out.note='NIP belum terisi di Data Personel, TTD anggota tidak ditempel';return out}
+  var ent={id:'owner',name:owner.name,nip:owner.nip,image:owner.image};
+  if(/\.docx$/i.test(n))return personalizeDocx(blob,ent);
+  if(/\.pdf$/i.test(n)){
+    var f=new File([blob],n,{type:'application/pdf'}),r=await stampPdf(f,[ent]);
+    if(r!==f){out.blob=r;out.ok=true;out.note='TTD anggota ditempel (PDF)'}
+    else out.note='PDF: nama dan NIP anggota tidak ditemukan, TTD tidak ditempel';
+    return out;
+  }
+  out.note='format file tidak didukung untuk TTD anggota';return out;
+}
+
+window.__ttd={mySig:mySig,openMine:openMine,personalizeFile:personalizeFile,load:load,find:find,stampDocx:stampDocx,stampFile:stampFile,note:'',pngSize:pngSize,dataToU8:dataToU8,list:function(){return cache},_process:processImage,_save:saveEntry,_mode:function(){return mode}};
 
 /* ---------- pengait halaman & menu ---------- */
 function bind(){
