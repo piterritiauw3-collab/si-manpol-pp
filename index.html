@@ -713,6 +713,7 @@ td:has(>.pp-cell){white-space:normal!important;min-width:230px;max-width:300px}
 td:has(>.act-cell){white-space:normal!important;min-width:200px;max-width:320px}
 .act-cell{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5;overflow-wrap:anywhere;cursor:pointer}
 .act-cell.open{display:block;-webkit-line-clamp:unset;overflow:visible}
+#arsipBody td:has(>.act-cell){min-width:160px;max-width:250px}
 
 </style>
 <style>
@@ -1795,7 +1796,7 @@ restoreSession();
     body.innerHTML=rows.map(x=>{
       const view=x.path?`<button class="btn" onclick="openDoc('${esc(x.path)}')">Lihat</button><button class="btn" onclick="downloadDoc('${esc(x.path)}','${esc(x.name)}')">Unduh</button>`:'<span class="muted">Tanpa file</span>';
       const more=x.src==='archive'?`<button class="btn" onclick="openCrudModal('archive',${x.i})">Edit</button><button class="btn danger" onclick="deleteCrud('archive',${x.i})">Hapus</button>`:`<button class="btn" onclick="showPage('${x.src==='spt'?'spt':'laporan'}')">Buka data</button>`;
-      return `<tr><td>${esc(x.no)}</td><td>${esc(x.name)}</td><td><span class="badge info">${esc(x.cat)}</span></td><td>${date(x.date)}</td><td>${esc(x.activity||'-')}</td><td class="muted">${srcLabel[x.src]}</td><td><div class="row-actions">${view}${more}</div></td></tr>`;
+      return `<tr><td>${esc(x.no)}</td><td><span class="act-cell" title="${esc(x.name)}">${esc(x.name)}</span></td><td><span class="badge info">${esc(x.cat)}</span></td><td>${date(x.date)}</td><td><span class="act-cell" title="${esc(x.activity||'-')}">${esc(x.activity||'-')}</span></td><td class="muted">${srcLabel[x.src]}</td><td><div class="row-actions">${view}${more}</div></td></tr>`;
     }).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:28px">'+(all.length?'Tidak ada dokumen yang cocok.':'Belum ada dokumen. Dokumen yang Anda upload di SPT, Laporan, atau tombol Upload Dokumen akan muncul di sini otomatis.')+'</td></tr>';
   }
   window.arsipSetTab=k=>{arsipTab=k;renderArchives();};
