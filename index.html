@@ -1589,21 +1589,15 @@ restoreSession();
     photo:{key:'photos',table:'photos',label:'Dokumentasi'}
   };
   /* [DITAMBAHKAN] Ambil seluruh data CRUD dari Supabase saat aplikasi dibuka. */
-  async function loadAllCrud(){
-    for(const t of Object.values(TYPES)){
+  async function loadAllCrud(only){
+    const list=Object.values(TYPES).filter(t=>!only||only.indexOf(t.table)>=0);
+    await Promise.all(list.map(async t=>{
       try{
         const {data,error}=await sbClient.from(t.table).select('*').order('created_at',{ascending:false});
-        if(error){
-          console.error('Supabase: gagal memuat tabel '+t.table, error);
-          db[t.key]=[];
-        }else if(Array.isArray(data)){
-          db[t.key]=data;
-        }
-      }catch(e){
-        console.error('Supabase: gagal memuat tabel '+t.table, e);
-        db[t.key]=[];
-      }
-    }
+        if(error){console.error('Supabase: gagal memuat tabel '+t.table, error);if(!Array.isArray(db[t.key]))db[t.key]=[]}
+        else if(Array.isArray(data))db[t.key]=data;
+      }catch(e){console.error('Supabase: gagal memuat tabel '+t.table, e);if(!Array.isArray(db[t.key]))db[t.key]=[]}
+    }));
     renderAllCrud();
   }
 
@@ -1907,12 +1901,15 @@ restoreSession();
     let channel=sbClient.channel('simanpol-shared-database');
     realtimeTables.forEach(table=>{
       channel=channel.on('postgres_changes',{event:'*',schema:'public',table},()=>{
+        (window._simanpolPending=window._simanpolPending||new Set()).add(table);
         clearTimeout(window._simanpolRefreshTimer);
         window._simanpolRefreshTimer=setTimeout(()=>{
-          if(window.loadAllCrud)window.loadAllCrud();
-          if(window.loadActivitiesFromDB)window.loadActivitiesFromDB();
-          if(window.loadTemplatesFromDB)window.loadTemplatesFromDB();
-        },250);
+          const set=window._simanpolPending;window._simanpolPending=new Set();
+          const crud=[...set].filter(x=>x!=='activities'&&x!=='templates');
+          if(crud.length&&window.loadAllCrud)window.loadAllCrud(crud);
+          if(set.has('activities')&&window.loadActivitiesFromDB)window.loadActivitiesFromDB();
+          if(set.has('templates')&&window.loadTemplatesFromDB)window.loadTemplatesFromDB();
+        },400);
       });
     });
     liveSyncChannel=channel.subscribe(status=>{
@@ -3943,7 +3940,9 @@ var st=document.createElement('style');st.textContent=PAPER_CSS;document.head.ap
 </script>
 <script>
 /* Dashboard dinamis dari data Supabase */
+var __dashHooks=window.updateDashboard;
 window.updateDashboard=function(){
+  try{__dashHooks&&__dashHooks.apply(this,arguments)}catch(e){}
   try{
     var db=window.__db||{},acts=(window.__acts||[]),reps=db.reports||[];
     var $=function(i){return document.getElementById(i)},set=function(i,v){var e=$(i);if(e)e.textContent=v};
@@ -5414,24 +5413,25 @@ function wrapFrom(){
 }
 
 /* ---------- bootstrap setelah login ---------- */
-async function probe(){
-  try{var r=await rawFrom('app_users').select('bidang').limit(1);return !r.error}catch(e){return false}
-}
 async function initScope(user,g){
   wrapFrom();
   SELF.active=false;
   var role=(g&&g.role)||window.__myRole;
   if(!role){return}                              /* peran belum diketahui: biarkan seperti semula */
-  if(!(await probe())){console.info('Multi-bidang belum aktif (jalankan supabase_bidang_1_struktur.sql).');return}
   var email=String((user&&user.email)||'').toLowerCase(),row=null;
-  try{var r=await rawFrom('app_users').select('role,bidang,status').eq('email',email).maybeSingle();if(!r.error)row=r.data}catch(e){}
+  var res=await Promise.all([
+    rawFrom('app_users').select('role,bidang,status').eq('email',email).maybeSingle().then(function(x){return x},function(){return {error:{message:'x'}}}),
+    rawFrom('bidang').select('*').order('sort',{ascending:true}).then(function(x){return x},function(){return {error:{message:'x'}}})
+  ]);
+  if(res[0].error){console.info('Multi-bidang belum aktif (jalankan supabase_bidang_1_struktur.sql).');return}
+  row=res[0].data;
+  if(res[1]&&!res[1].error&&res[1].data&&res[1].data.length)SELF.list=res[1].data;
   if(!row){try{var r2=await sbClient.rpc('my_scope');var d=r2&&r2.data;if(Array.isArray(d))d=d[0];if(d)row=d}catch(e){}}
   SELF.role=(row&&row.role)||role;SELF.bidang=(row&&row.bidang)||null;SELF.email=email;SELF.uid=user&&user.id||null;
   SELF.global=SELF.role==='Admin'||(SELF.role==='Pimpinan'&&!SELF.bidang);
   if(!SELF.global&&!SELF.bidang){
     T('Akun Anda belum ditetapkan ke bidang. Hubungi admin.','danger');
   }
-  try{var bl=await rawFrom('bidang').select('*').order('sort',{ascending:true});if(!bl.error&&bl.data&&bl.data.length)SELF.list=bl.data}catch(e){}
   SELF.view='';
   if(SELF.global){try{var sv=sessionStorage.getItem('bd_view')||'';if(sv&&B(sv))SELF.view=sv}catch(e){}}
   SELF.active=true;
@@ -5525,7 +5525,7 @@ function decorateTables(){
 }
 function watch(){
   var host=document.querySelector('.content');if(!host||host.__bdw)return;host.__bdw=1;
-  var tm=null;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(sweep,70)}).observe(host,{childList:true,subtree:true});
+  var tm=null;new MutationObserver(function(ms){var go=false;for(var i=0;i<ms.length&&!go;i++){var a=ms[i].addedNodes;for(var j=0;j<a.length;j++){if(a[j].nodeType===1){go=true;break}}}if(!go)return;clearTimeout(tm);tm=setTimeout(sweep,70)}).observe(host,{childList:true,subtree:true});
 }
 
 /* ---------- pembatas pada fungsi aksi ---------- */
@@ -5706,6 +5706,34 @@ function wire(){
   watch();
 }
 wire();
+})();
+</script>
+<style id="perfCss">
+/* PERFORMA: animasi latar dekoratif dimatikan agar halaman ringan. Animasi masuk (muncul sekali) tetap ada.
+   Untuk menyalakan kembali: jalankan localStorage.setItem('anim_full','1') di konsol browser, lalu muat ulang. */
+html:not(.anim-full) .hero:before,html:not(.anim-full) .page-head.phero:before,html:not(.anim-full) .h-orb,html:not(.anim-full) .h-grid,html:not(.anim-full) .h-mark,
+html:not(.anim-full) .h-hi i:before,html:not(.anim-full) .h-cta .btn,html:not(.anim-full) .h-cta .btn:after,html:not(.anim-full) .phero .ph-ico,html:not(.anim-full) .phero .ph-ico:after,
+html:not(.anim-full) .phero .btn.primary:after,html:not(.anim-full) .h-pair .hp,html:not(.anim-full) .hp-line:after,html:not(.anim-full) .ph-logos .pl,html:not(.anim-full) .h-mark.pemda,
+html:not(.anim-full) .lg-photo,html:not(.anim-full) .lg-aur,html:not(.anim-full) .lg-grid,html:not(.anim-full) .lg-ring,html:not(.anim-full) .lg-glow,html:not(.anim-full) .lg-logo,
+html:not(.anim-full) .lg-logo:after,html:not(.anim-full) .lg-kicker i,html:not(.anim-full) .lg-card:before,html:not(.anim-full) .lg-btn,html:not(.anim-full) .lg-btn:before,html:not(.anim-full) .lg-link em{animation:none!important}
+html:not(.anim-full) .h-name span,html:not(.anim-full) .phero h1 span{animation-name:hChar!important;animation-iteration-count:1!important}
+html:not(.anim-full) .lg-title span{animation-name:lgChar!important;animation-iteration-count:1!important}
+html:not(.anim-full) .lg-vals span{animation-name:lgIn!important;animation-iteration-count:1!important}
+html:not(.anim-full) .topbar,html:not(.anim-full) .modal{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+</style>
+<script>try{if(localStorage.getItem('anim_full')==='1')document.documentElement.classList.add('anim-full')}catch(e){}</script>
+<script>
+/* Dashboard: gambar ulang otomatis setiap data selesai dimuat (kartu, kurva, donat) */
+(function(){
+'use strict';
+var timer=null;
+function redraw(){clearTimeout(timer);timer=setTimeout(function(){try{if(typeof window.renderDash==='function')window.renderDash()}catch(e){console.warn('Dashboard:',e)}},160)}
+var ud=window.updateDashboard;
+window.updateDashboard=function(){var r=typeof ud==='function'?ud.apply(this,arguments):undefined;redraw();return r};
+var la=window.loadActivitiesFromDB;
+if(typeof la==='function')window.loadActivitiesFromDB=async function(){var r=await la.apply(this,arguments);if(typeof window.updateDashboard==='function')window.updateDashboard();return r};
+var lc=window.loadAllCrud;
+if(typeof lc==='function')window.loadAllCrud=async function(){var r=await lc.apply(this,arguments);redraw();return r};
 })();
 </script>
 </body>
