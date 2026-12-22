@@ -423,6 +423,8 @@ code{background:var(--surface-2);color:var(--accent-2)}
   .dgrid .dtype{grid-column:1/4;grid-row:auto}.dgrid .dbars{grid-column:4/7;grid-row:auto}
 }
 @media(max-width:900px){.dgrid{grid-template-columns:1fr}.dgrid>*{grid-column:1/-1!important;grid-row:auto!important}.dtype .donut-wrap{flex-direction:column}}
+#dashboard.dash-silent .dc,#dashboard.dash-silent .seg,#dashboard.dash-silent .bfill,#dashboard.dash-silent .rt-bar i,#dashboard.dash-silent .loc-bar i,#dashboard.dash-silent .areafade{animation:none!important}
+#dashboard.dash-silent .draw{animation:none!important;stroke-dashoffset:0}#dashboard.dash-silent .areafade{opacity:1}
 @media(prefers-reduced-motion:reduce){
   .dc,.seg,.bfill,.rt-bar i,.loc-bar i,.areafade,.pulse{animation:none!important}
   .draw{animation:none!important;stroke-dashoffset:0}.areafade{opacity:1}
@@ -2351,6 +2353,10 @@ function legend(segs){
 var timer=null;
 function render(){
   if(!$('dashboard'))return;
+  if(window.__dashFirst&&!window.__dashForceAnim&&window.__dashZeroDrawn)return;   /* tahan gambar ulang parsial selama pemuatan awal */
+  window.__dashZeroDrawn=true;
+  var __silent=!window.__dashForceAnim;window.__dashForceAnim=false;window.__dashSilent=__silent;
+  $('dashboard').classList.toggle('dash-silent',__silent);
   var d=db(),A=acts(),R=d.reports||[],V=d.violations||[],P=d.personnel||[];
   var mA=byMonth(A,function(a){return a.date}),mR=byMonth(R,function(r){return r.date}),mV=byMonth(V,function(v){return v.date});
   sparkCard('dc_k1',0,'Kegiatan',A.length,mA,'var(--c-orange)','gk1');
@@ -2414,6 +2420,7 @@ function render(){
   countUp();
 }
 function countUp(){
+  if(window.__dashSilent){document.querySelectorAll('#dashboard [data-count]').forEach(function(e){e.textContent=e.dataset.count});return}
   var els=document.querySelectorAll('#dashboard [data-count]'),t0=performance.now(),dur=1100;
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   els.forEach(function(e){e.textContent=reduce?e.dataset.count:'0'});
@@ -2430,7 +2437,7 @@ window.renderDash=render;
 
 /* hook: data berubah, pindah halaman, masuk aplikasi */
 var _u=window.updateDashboard;window.updateDashboard=function(){var r=_u&&_u.apply(this,arguments);schedule();return r};
-var _sp=window.showPage;if(_sp)window.showPage=function(id){var r=_sp.apply(this,arguments);if(id==='dashboard')render();return r};
+var _sp=window.showPage;if(_sp)window.showPage=function(id){var r=_sp.apply(this,arguments);if(id==='dashboard'){window.__dashForceAnim=true;render()}return r};
 var _sa=window.showApp;if(_sa)window.showApp=function(){var r=_sa.apply(this,arguments);setTimeout(render,60);return r};
 render();
 })();
@@ -5711,11 +5718,12 @@ wire();
 <style id="perfCss">
 /* PERFORMA: animasi latar dekoratif dimatikan agar halaman ringan. Animasi masuk (muncul sekali) tetap ada.
    Untuk menyalakan kembali: jalankan localStorage.setItem('anim_full','1') di konsol browser, lalu muat ulang. */
-html:not(.anim-full) .hero:before,html:not(.anim-full) .page-head.phero:before,html:not(.anim-full) .h-orb,html:not(.anim-full) .h-grid,html:not(.anim-full) .h-mark,
+html:not(.anim-full) .hero:before,html:not(.anim-full) .page-head.phero:before,html:not(.anim-full) .h-orb,html:not(.anim-full) .h-grid,
 html:not(.anim-full) .h-hi i:before,html:not(.anim-full) .h-cta .btn,html:not(.anim-full) .h-cta .btn:after,html:not(.anim-full) .phero .ph-ico,html:not(.anim-full) .phero .ph-ico:after,
-html:not(.anim-full) .phero .btn.primary:after,html:not(.anim-full) .h-pair .hp,html:not(.anim-full) .hp-line:after,html:not(.anim-full) .ph-logos .pl,html:not(.anim-full) .h-mark.pemda,
-html:not(.anim-full) .lg-photo,html:not(.anim-full) .lg-aur,html:not(.anim-full) .lg-grid,html:not(.anim-full) .lg-ring,html:not(.anim-full) .lg-glow,html:not(.anim-full) .lg-logo,
-html:not(.anim-full) .lg-logo:after,html:not(.anim-full) .lg-kicker i,html:not(.anim-full) .lg-card:before,html:not(.anim-full) .lg-btn,html:not(.anim-full) .lg-btn:before,html:not(.anim-full) .lg-link em{animation:none!important}
+html:not(.anim-full) .phero .btn.primary:after,
+html:not(.anim-full) .lg-photo,html:not(.anim-full) .lg-aur,html:not(.anim-full) .lg-grid,
+html:not(.anim-full) .lg-kicker i,html:not(.anim-full) .lg-card:before,html:not(.anim-full) .lg-btn,html:not(.anim-full) .lg-btn:before,html:not(.anim-full) .lg-link em{animation:none!important}
+/* Animasi LOGO tetap hidup: logo hero dashboard, tanda air, logo judul halaman, dan logo layar masuk (cincin, cahaya, kilau). */
 html:not(.anim-full) .h-name span,html:not(.anim-full) .phero h1 span{animation-name:hChar!important;animation-iteration-count:1!important}
 html:not(.anim-full) .lg-title span{animation-name:lgChar!important;animation-iteration-count:1!important}
 html:not(.anim-full) .lg-vals span{animation-name:lgIn!important;animation-iteration-count:1!important}
@@ -5723,17 +5731,28 @@ html:not(.anim-full) .topbar,html:not(.anim-full) .modal{backdrop-filter:none!im
 </style>
 <script>try{if(localStorage.getItem('anim_full')==='1')document.documentElement.classList.add('anim-full')}catch(e){}</script>
 <script>
-/* Dashboard: gambar ulang otomatis setiap data selesai dimuat (kartu, kurva, donat) */
+/* Dashboard: gambar ulang saat data selesai dimuat. Animasi diputar SEKALI setelah semua data siap (setelah masuk)
+   dan setiap menu Dashboard dibuka; pembaruan data lain mengganti isi tanpa memutar animasi. */
 (function(){
 'use strict';
-var timer=null;
-function redraw(){clearTimeout(timer);timer=setTimeout(function(){try{if(typeof window.renderDash==='function')window.renderDash()}catch(e){console.warn('Dashboard:',e)}},160)}
+var pending=0,timer=null,got={crud:false,acts:false};
+function redraw(){
+  clearTimeout(timer);
+  timer=setTimeout(function(){
+    if(pending>0)return;
+    if(window.__dashFirst&&got.crud&&got.acts){window.__dashFirst=false;window.__dashForceAnim=true}
+    try{if(typeof window.renderDash==='function')window.renderDash()}catch(e){console.warn('Dashboard:',e)}
+  },160);
+}
 var ud=window.updateDashboard;
 window.updateDashboard=function(){var r=typeof ud==='function'?ud.apply(this,arguments):undefined;redraw();return r};
-var la=window.loadActivitiesFromDB;
-if(typeof la==='function')window.loadActivitiesFromDB=async function(){var r=await la.apply(this,arguments);if(typeof window.updateDashboard==='function')window.updateDashboard();return r};
-var lc=window.loadAllCrud;
-if(typeof lc==='function')window.loadAllCrud=async function(){var r=await lc.apply(this,arguments);redraw();return r};
+function track(name,key){
+  var f=window[name];if(typeof f!=='function')return;
+  window[name]=async function(){pending++;try{var r=await f.apply(this,arguments);got[key]=true;return r}finally{pending--;if(pending===0)redraw()}};
+}
+track('loadAllCrud','crud');track('loadActivitiesFromDB','acts');
+var sa=window.showApp;
+if(typeof sa==='function')window.showApp=function(){window.__dashFirst=true;window.__dashZeroDrawn=false;got.crud=false;got.acts=false;pending=0;setTimeout(function(){window.__dashFirst=false},8000);return sa.apply(this,arguments)};
 })();
 </script>
 </body>
